@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Review note · Live Market Workstation</title><style>*{box-sizing:border-box}body{margin:0;background:#0B0E11;color:#E7EDF4;font:20px -apple-system,BlinkMacSystemFont,sans-serif}header{padding:28px 40px;border-bottom:1px solid #29323D}small{color:#9AA7B5;font:14px Menlo,monospace}h1{font-size:30px;font-weight:500;margin:10px 0}main{padding:24px 40px}p{line-height:1.5;margin:0 0 18px}pre{font:15px/1.45 Menlo,monospace;padding:18px;background:#11161C;border:1px solid #29323D;margin:0;overflow:hidden}.pass{color:#53C6A5;margin:12px 0;font:16px Menlo,monospace}</style><header><small>LIVE MARKET WORKSTATION / REVIEW NOTE</small><h1>An approval must not survive a feed gap</h1></header><main><p>Review found that a recovery quote could fill an earlier approval. The fix cancels that work before prices resume.</p><small>Actual frozen source: tests/test_ai_workstation.py · 1885ff34226ae117e1ce6c18b38cdf6469a7e35c</small><pre>483                  assert checked(ai)[&quot;final_action&quot;]==&quot;BUY_PENDING&quot;
+484                  if interruption!=&quot;missing_minutes&quot;:
+485                      await service.ingest(&quot;feed&quot;,{&quot;state&quot;:interruption,&quot;detail&quot;:&quot;Induced offline test interruption&quot;},clock())
+486                      assert ai.run.engine.orders[-1][&quot;status&quot;]==&quot;cancelled&quot;
+487                      assert checked(ai)[&quot;final_action&quot;]==&quot;SKIPPED&quot;
+488                      minute,second=6,2
+489                  else:
+490                      minute,second=9,1
+491                  await captured_quote(service,clock,minute,second,15)
+492                  assert ai.run.engine.result()[&quot;fills&quot;]==[]
+493                  assert ai.run.engine.result()[&quot;account&quot;][&quot;cash&quot;]==before[&quot;cash&quot;]
+494                  assert ai.run.engine.result()[&quot;account&quot;][&quot;quantity&quot;]==0
+495                  assert ai.run.engine.orders[-1][&quot;status&quot;]==&quot;cancelled&quot;
+496                  assert checked(ai)[&quot;final_action&quot;]==&quot;SKIPPED&quot;
+497                  assert ai.run.forming[&quot;gap&quot;]is True</pre><p class="pass">111 passed, 1 warning, 75 subtests passed in 1.76s</p><small>Stored verification result, not a test running in this video. No application or test data is altered for this view.</small></main>

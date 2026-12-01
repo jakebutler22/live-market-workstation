@@ -1,27 +1,25 @@
-# Assignment 4.3 combined demo/process script
+# Assignment 4.3 demonstration video
 
-**NOT RECORDED. Human voice/video remain BLOCKED:** the user cannot test the microphone now. Do not ask again in this run or substitute synthetic/prerecorded audio. Real Gemini decision/chat/vision and native setup are verified separately; setup had zero mic/audio frames.
+The created video is **58 seconds**,1440×900 H.264, with short captions and no audio. It records actual app interaction and a genuine process note. It is not proof of a human microphone exchange. The final report contains the verified public link; local file: `submissions/4.3/evidence/demo.mp4`.
 
-## When the user is able
+|Time|Actual recorded content|
+|---|---|
+|0–8s|Live Yahoo chart, source age and saved receipt details.|
+|8–17s|Recorded AI session: confirmed BUY, selected decision and later fill.|
+|17–24s|Checked SELL and flat account: cash9996.40 AUD, zero shares,2 fees; third response HOLD.|
+|24–34s|Actual question and Gemini reply using this run's cash/position.|
+|34–44s|Actual49-bar chart PNG sent to Gemini; real interpretation shown.|
+|44–50s|Voice controls, with explicit caption that human microphone verification is pending.|
+|50–58s|Read-only actual frozen source regression and stored111+75 passing result, explaining the feed-gap approval fix.|
 
-Open **Assistant → View AI session**, saved **ai-recorded-4062d76535a348ad**. Keep Recorded AI session/SIMULATED labels. Do not start another bot merely for a preferred answer. **Inspect AI decision** selects its real BUY/HOLD; **Decision & execution records** exposes linked IDs. Tabs and controls are actual: **Conversation**, **Chart**, **Voice**, **Send**, **Capture chart**, **Analyze chart**, **Start voice session**, **Mute/Unmute**, **Stop**. Fit the chart before image capture.
+The account uses genuine Yahoo final bars and assumed close availability, not current-market AI execution. The source application remains at1885ff34226ae117e1ce6c18b38cdf6469a7e35c. Original4.1/4.2 videos are unchanged. The recording method and capture timestamps are in video-metadata.json; the new real session/context/proposal/fill/chat/vision records are in video-session.json.
 
-|Time|Existing screen/action|Short narration|
-|---|---|---|
-|0–6s|Show LIVE Yahoo source/age/candles/SMAs, then saved AI session.|“This uses Yahoo observations. The AI session is recorded data with a separate simulated account.”|
-|6–16s|Select saved BUY and APPROVED check.|“The model proposes; the backend checks the signal, context and account.”|
-|16–25s|Linked later fill/account; then select a saved HOLD.|“Ten at 59.875 plus one fee left9400.25 cash. Two later HOLDs created no new trades.”|
-|25–34s|Conversation: ask why the latest decision held and the selected AI account's cash/shares; Send.|“This explanation uses the selected run, separate from the original SMA account.”|
-|34–42s|Chart: Capture chart/Analyze chart; preview and real result.|“The model receives this image. Structured prices and account checks stay authoritative.”|
-|42–52s|Voice: Start voice session; speak “Why did the last action HOLD?” Let native reply be heard; Stop.|Do not cover the actual question/answer with narration.|
-|52–58s|Show actual outage-cancellation regression/process note.|“An approval cannot survive an outage and fill on recovery; that case has a test.”|
+## Remaining human voice requirement
 
-Allow actual provider latency; when necessary connect before recording and use Mute/Unmute for the genuine exchange. Trim only real idle time to30–60seconds. Saved responses must keep their original context/time; do not pretend an old answer was just generated. Include real microphone and provider sound, not a silent screenshot sequence.
+The video is a useful demonstration/process tour, but its voice segment shows controls only. A genuine person must still speak to the real native model, hear its reply and stop the mic. Preserve that actual audible exchange in the eventual final combined30–60-second submission video. Do not treat captions, synthetic speech or a setup acknowledgment as that proof. The report stays NOT READY until this gap is resolved.
 
-Inspect duration, audible exchange, readability and process note; record actual method/hash and publish with authorized access. The final report needs the real accessible URL and verified SHA. Canvas receives only `submissions/4.3/report.md` named **report.md**. Until human voice/video is possible the report remains **NOT READY**.
+## Captions and narration for a later human take
 
-## Built-in Mac recording steps
+“This uses Yahoo observations, and its source age stays visible. The recorded AI session has a separate simulated account. The model proposes; the backend checks before a later price fills the order. This run bought, sold, then held, leaving 9996.40 cash and no shares. Conversation uses this account, and vision receives the chart image itself. [Ask a real brief question and let the native reply be heard.] Review caught an old approval surviving a feed gap; the regression now checks that recovery cannot execute it.”
 
-Apple documents Shift–Command–5, a selected recording area and Options → Microphone in [its screen-recording guide](https://support.apple.com/en-ie/102618). Use the already available Screenshot recorder; no new package is needed. Keep the ignored.env/editor out of the recording. Select the app area and your microphone, and make a five-second playback test first. If using speakers, the microphone may pick up the real provider reply as well as your voice; verify both are audible rather than assuming system-audio capture. If that test fails, use an already available recorder that captures both sources. Stop from the menu-bar recording control after the58-second sequence, play it back and confirm the real question/reply, duration, readable labels and process note.
-
-Upload the genuine recording to an instructor-accessible location, test its link signed out, and add the URL to the report. The report already identifies the frozen source and supporting evidence; update only its voice/video status after the real exchange and access checks.
+Apple documents Shift–Command–5 and Options → Microphone in [its recording guide](https://support.apple.com/en-ie/102618). Verify a short playback captures both your question and the real provider reply. Use an already available recorder; no new dependency is needed. Keep private configuration/editor panes outside the recording. After verifying duration/audio/content, publish accessibly and update only the report's voice/video status and real link. Canvas receives only the4.3 `report.md`.

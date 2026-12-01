@@ -62,3 +62,12 @@ For a skipped example, use the preceding DOWN while flat: the server skipped it 
 ## Lead with the current-source run
 
 Use `ai-recorded-4062d76535a348ad`: one real checked BUY fills later at 59.875×10 +fee 1, leaving9400.25 cash and 599.75 basis. Two genuine HOLDs create no additional trades. The cap pauses 90/358 bars with equity10000.35 and ten shares open. The earlier three-fill record is a separate observation. Do not compare different-length runs to claim AI outperformance. Final-source chat and actual full 90-bar vision have live receipts; narrative remains fallible/read-only. Native setup is real, but the user cannot test human voice now. Do not claim or fabricate the audible exchange.
+
+
+## Frozen implementation and independent reproduction
+
+Verified implementation `1885ff34226ae117e1ce6c18b38cdf6469a7e35c` is pushed to `codex/assignment-4-3`. Its actual push-triggered [Actions run](https://github.com/jakebutler22/live-market-workstation/actions/runs/46560278428) succeeded:111 tests/75 subtests in4.04s, five browser tests in14.9s, independent3cases/14prefixes and build. [Hosted receipt](../submissions/4.3/evidence/hosted-actions.json), [concise job output](../submissions/4.3/evidence/hosted-results.txt).
+
+A genuinely separate remote clone, fresh local venv/npm/browser cache and no copied credentials/capture passed111+75 in2.01s, five browser tests in38.9s and build210ms. SQLite initialized empty, documented scripts.start served5173/8000, and an actual browser backtest reproduced9990.74999237060544 equity/11 fills/ten shares. [Clone receipt](../submissions/4.3/evidence/clean-checkout.json), [browser](../submissions/4.3/evidence/clean-checkout-browser.jpg). An initial manual5175 launch correctly hit the source-origin allowlist; using documented ports resolved it without application/security changes. Canonical capture was restored, source receiving, bot disabled and history retained.
+
+Human microphone input, audible reply and the accessible combined30–60s video remain unverified/blocked. Native setup is not a speech exchange. The report remains NOT READY; no other implementation, hosted or clean-checkout work is pending.

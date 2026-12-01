@@ -10,6 +10,6 @@ Codex performed this delegated review; it is not a personal review performed by 
 - [x] Chart, compact controls, keyboard/targets,125% CSS content zoom and three laptop sizes checked. Old view responses/analyses preserve provenance. Chart instances and resource cleanup remain bounded.
 - [x] Known credentials absent from tracked/candidate files; local.env ignored/mode0600. No new runtime packages or billing enabled.
 - [x] Documented genuine model numerical/narrative limitations. Human microphone exchange and combined recording remain unverified/blocked; no submission-ready or100-point claim.
-- [ ] Verify exact published implementation SHA/Actions and genuinely separate clone after freeze; store actual receipts and update the report only after observing them.
+- [x] Exact implementation1885ff34226ae117e1ce6c18b38cdf6469a7e35c pushed; hosted46560278428SUCCESS. Independent clone111+75/5browser/init/documentedstartup/actualbrowser passed. Receipts retained.
 
 Review outcomes: fixed outage execution, historical future-context, rollback aliasing, mark provenance/ordering and stale frontend response issues before freeze. Existing deprecation warning remains non-failing. Later report/evidence-only publication must preserve the tested implementation SHA.

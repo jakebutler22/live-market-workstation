@@ -1,0 +1,35 @@
+{
+  "observed_utc": "2026-12-01T02:26:13.405912+00:00",
+  "implementation_sha": "1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+  "health": {
+    "ok": true,
+    "sqlite": "ready",
+    "upstream": "receiving"
+  },
+  "provider": {
+    "provider": "Google Gemini",
+    "configured": true,
+    "free_tier_confirmed": true,
+    "text_model": "gemini-3.5-flash-lite",
+    "live_model": "gemini-3.8-live",
+    "available": true,
+    "message": "Configured for a confirmed free-tier project; provider connectivity is not yet verified."
+  },
+  "automation": {
+    "enabled": false,
+    "mode": "live",
+    "state": "stopped",
+    "error": null,
+    "run_id": "ai-live:BHP.AX:v1",
+    "position": 0,
+    "total": null,
+    "calls": 0,
+    "max_decisions": 3
+  },
+  "market_events_retained": 9553,
+  "decisions_retained": 9,
+  "analyses_retained": 3,
+  "sqlite_integrity": "ok",
+  "browser": "Restored canonical source receiving; connected browser;9535events at screenshot, price55.69 and sourceage20m2s; no console errors",
+  "source_code_equal_frozen_sha": true
+}

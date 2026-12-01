@@ -163,4 +163,13 @@ Revised approach: audio cleanup/message/PNG faults, outage approvals, historical
 
 Decision: keep structured calculations authoritative, legitimate HOLD unchanged, provider/mocked modes explicit. Native3.8Live setup is real but0 mic/0 audio frames; user cannot test the mic now. Human exchange/combined video remain BLOCKED, no repeat ask now.
 
-Evidence: [final AI trace](../submissions/4.3/evidence/live-ai-final-source.json), [final chat](../submissions/4.3/evidence/live-chat-final-source.json), [final vision](../submissions/4.3/evidence/live-vision-final-source.json), [exact image](../submissions/4.3/evidence/final-chart-provider-input.png), [native setup only](../submissions/4.3/evidence/live-audio-handshake.json), [backend output](../submissions/4.3/evidence/backend-tests.txt). Clean checkout, exact hosted revision and public links remain pending.
+Evidence: [final AI trace](../submissions/4.3/evidence/live-ai-final-source.json), [final chat](../submissions/4.3/evidence/live-chat-final-source.json), [final vision](../submissions/4.3/evidence/live-vision-final-source.json), [exact image](../submissions/4.3/evidence/final-chart-provider-input.png), [native setup only](../submissions/4.3/evidence/live-audio-handshake.json), [backend output](../submissions/4.3/evidence/backend-tests.txt). Exact hosted/clone results are recorded in the final section; video remains absent.
+
+
+## Frozen implementation and independent reproduction
+
+Verified implementation `1885ff34226ae117e1ce6c18b38cdf6469a7e35c` is pushed to `codex/assignment-4-3`. Its actual push-triggered [Actions run](https://github.com/jakebutler22/live-market-workstation/actions/runs/46560278428) succeeded:111 tests/75 subtests in4.04s, five browser tests in14.9s, independent3cases/14prefixes and build. [Hosted receipt](../submissions/4.3/evidence/hosted-actions.json), [concise job output](../submissions/4.3/evidence/hosted-results.txt).
+
+A genuinely separate remote clone, fresh local venv/npm/browser cache and no copied credentials/capture passed111+75 in2.01s, five browser tests in38.9s and build210ms. SQLite initialized empty, documented scripts.start served5173/8000, and an actual browser backtest reproduced9990.74999237060544 equity/11 fills/ten shares. [Clone receipt](../submissions/4.3/evidence/clean-checkout.json), [browser](../submissions/4.3/evidence/clean-checkout-browser.jpg). An initial manual5175 launch correctly hit the source-origin allowlist; using documented ports resolved it without application/security changes. Canonical capture was restored, source receiving, bot disabled and history retained.
+
+Human microphone input, audible reply and the accessible combined30–60s video remain unverified/blocked. Native setup is not a speech exchange. The report remains NOT READY; no other implementation, hosted or clean-checkout work is pending.

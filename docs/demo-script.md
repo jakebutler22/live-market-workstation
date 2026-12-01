@@ -19,3 +19,9 @@ Open **Assistant → View AI session**, saved **ai-recorded-4062d76535a348ad**. 
 Allow actual provider latency; when necessary connect before recording and use Mute/Unmute for the genuine exchange. Trim only real idle time to30–60seconds. Saved responses must keep their original context/time; do not pretend an old answer was just generated. Include real microphone and provider sound, not a silent screenshot sequence.
 
 Inspect duration, audible exchange, readability and process note; record actual method/hash and publish with authorized access. The final report needs the real accessible URL and verified SHA. Canvas receives only `submissions/4.3/report.md` named **report.md**. Until human voice/video is possible the report remains **NOT READY**.
+
+## Built-in Mac recording steps
+
+Apple documents Shift–Command–5, a selected recording area and Options → Microphone in [its screen-recording guide](https://support.apple.com/en-ie/102618). Use the already available Screenshot recorder; no new package is needed. Keep the ignored.env/editor out of the recording. Select the app area and your microphone, and make a five-second playback test first. If using speakers, the microphone may pick up the real provider reply as well as your voice; verify both are audible rather than assuming system-audio capture. If that test fails, use an already available recorder that captures both sources. Stop from the menu-bar recording control after the58-second sequence, play it back and confirm the real question/reply, duration, readable labels and process note.
+
+Upload the genuine recording to an instructor-accessible location, test its link signed out, and add the URL to the report. The report already identifies the frozen source and supporting evidence; update only its voice/video status after the real exchange and access checks.

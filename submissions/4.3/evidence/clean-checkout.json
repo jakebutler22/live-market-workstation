@@ -1,0 +1,76 @@
+{
+  "observed_utc": "2026-12-01T02:23:59.319527+00:00",
+  "remote": "https://github.com/jakebutler22/live-market-workstation.git",
+  "implementation_sha": "1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+  "checkout_path": "<project>/.cache/clean-checkout-4-3",
+  "method": "Independent git clone from actual remote; detached target; fresh local venv/npm tree/browser cache; no .env or canonical capture copied. Dependency preparation began at unchanged base locks; installs rerun after exact target checkout.",
+  "commands": [
+    "git clone --no-checkout https://github.com/jakebutler22/live-market-workstation.git .cache/clean-checkout-4-3",
+    "git checkout --detach 1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+    "<original-project>/.venv/bin/python -m venv <clone>/.venv",
+    ".venv/bin/python -m pip install -r requirements.lock",
+    "npm --prefix frontend ci",
+    "PLAYWRIGHT_BROWSERS_PATH=../.cache/ms-playwright npx playwright install chromium  (from frontend/)",
+    ".venv/bin/python -m scripts.init_db",
+    ".venv/bin/python -m pytest -q",
+    ".venv/bin/python -m scripts.verify_strategy --output /tmp/lmw43-clean-numerical.json",
+    "npm --prefix frontend run build",
+    "npm --prefix frontend run test:e2e",
+    "CAPTURE_ENABLED=0 .venv/bin/python -m scripts.start"
+  ],
+  "backend": {
+    "passed": 111,
+    "subtests": 75,
+    "seconds": 2.01,
+    "existing_deprecation_warnings": 1
+  },
+  "browser": {
+    "passed": 5,
+    "seconds": 38.9,
+    "provider": "TEST MOCK",
+    "mic": "synthetic resource cleanup, not human speech"
+  },
+  "build": {
+    "modules": 25,
+    "js_kb": 320.9,
+    "gzip_kb": 107.28,
+    "milliseconds": 210
+  },
+  "independent_reference": {
+    "passed": true,
+    "reference_cases": 3,
+    "maximum_absolute_difference": 1.4210854715202004e-14,
+    "prefixes": 14,
+    "worked_final": {
+      "cash": "990",
+      "equity": "990",
+      "quantity": 0,
+      "realized_pnl": "-10",
+      "unrealized_pnl": "0",
+      "fees": "2"
+    },
+    "evidence": "/tmp/lmw43-clean-numerical.json"
+  },
+  "startup": {
+    "url": "http://127.0.0.1:5173/",
+    "backend": "http://127.0.0.1:8000/",
+    "health": {
+      "ok": true,
+      "sqlite": "ready",
+      "upstream": "connecting"
+    },
+    "capture": "disabled deliberately for isolated offline verification",
+    "api_configured": false,
+    "empty_market_events": 0,
+    "actual_browser_backtest": {
+      "id": "bt-1467499c08ac8d946575",
+      "equity": "9990.74999237060544",
+      "fills": 11,
+      "holdings": 10
+    },
+    "console_errors_or_warnings": []
+  },
+  "sqlite_integrity": "ok",
+  "final_clone_git_status": "clean after preserving generated mock screenshot separately and restoring its tracked baseline",
+  "revised_verification_setup": "First manual alternate frontend5175 correctly received WebSocket403 because not allowlisted. Stopped alternate servers and original instance, reran documented scripts.start on5173/8000. No security/application change."
+}

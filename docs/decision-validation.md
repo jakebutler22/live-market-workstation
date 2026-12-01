@@ -67,3 +67,12 @@ The three-call cap paused the session at 50/358 bars with cash 9,396.79999542236
 ## Current-source verified result
 
 The current [real-provider session](../submissions/4.3/evidence/live-ai-final-source.json), `ai-recorded-4062d76535a348ad`, made three calls: one approved BUY and two HOLDs. The BUY's later 59.875×10 +fee 1 leaves 9400.25 cash/599.75 basis. It paused 90/358 bars with ten shares, equity10000.349983215332, realized 0/unrealized 0.349983215332. Precheck skips did not call the provider. The earlier BUY/SELL/BUY run is preserved separately and is not substituted for this nondeterministic result. Final backend 111+75passes after gap cancellation, historical cutoff, monotonic marks and deep-copy rollback fixes; mocked browser proof remains distinct from actual provider records.
+
+
+## Frozen implementation and independent reproduction
+
+Verified implementation `1885ff34226ae117e1ce6c18b38cdf6469a7e35c` is pushed to `codex/assignment-4-3`. Its actual push-triggered [Actions run](https://github.com/jakebutler22/live-market-workstation/actions/runs/46560278428) succeeded:111 tests/75 subtests in4.04s, five browser tests in14.9s, independent3cases/14prefixes and build. [Hosted receipt](../submissions/4.3/evidence/hosted-actions.json), [concise job output](../submissions/4.3/evidence/hosted-results.txt).
+
+A genuinely separate remote clone, fresh local venv/npm/browser cache and no copied credentials/capture passed111+75 in2.01s, five browser tests in38.9s and build210ms. SQLite initialized empty, documented scripts.start served5173/8000, and an actual browser backtest reproduced9990.74999237060544 equity/11 fills/ten shares. [Clone receipt](../submissions/4.3/evidence/clean-checkout.json), [browser](../submissions/4.3/evidence/clean-checkout-browser.jpg). An initial manual5175 launch correctly hit the source-origin allowlist; using documented ports resolved it without application/security changes. Canonical capture was restored, source receiving, bot disabled and history retained.
+
+Human microphone input, audible reply and the accessible combined30–60s video remain unverified/blocked. Native setup is not a speech exchange. The report remains NOT READY; no other implementation, hosted or clean-checkout work is pending.

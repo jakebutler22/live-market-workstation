@@ -1,0 +1,10 @@
+Public GitHub Actions job 142345686617; run46560278428; implementation1885ff34226ae117e1ce6c18b38cdf6469a7e35c
+2026-12-01T02:20:41.4343934Z found 0 vulnerabilities
+2026-12-01T02:20:46.3747354Z 111 passed, 1 warning, 75 subtests passed in 4.04s
+2026-12-01T02:20:46.9556247Z   "reference_cases": 3,
+2026-12-01T02:20:46.9556670Z   "maximum_absolute_difference": 1.4210854715202004e-14,
+2026-12-01T02:20:46.9557056Z   "prefixes": 14,
+2026-12-01T02:20:47.6814751Z ✓ 25 modules transformed.
+2026-12-01T02:20:47.7762576Z [32m✓ built in 306ms[39m
+2026-12-01T02:21:07.7262992Z Running 5 tests using 1 worker
+2026-12-01T02:21:20.7422359Z   5 passed (14.9s)

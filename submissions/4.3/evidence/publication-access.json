@@ -1,0 +1,65 @@
+{
+  "observed_utc": "2026-12-01T02:29:27.583412+00:00",
+  "authentication": "none; no GitHub connector/cookies/token used",
+  "repository_access": "public HTTP access verified; instructor-specific login not needed for public files",
+  "implementation_sha": "1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+  "checks": [
+    {
+      "url": "https://github.com/jakebutler22/live-market-workstation",
+      "status": 200,
+      "bytes": 252347,
+      "sha256": "28aee707b93180300a5b344f15cf8ef9ba37e9bce777074c1d708587bbdf9ee7",
+      "final_url": "https://github.com/jakebutler22/live-market-workstation"
+    },
+    {
+      "url": "https://github.com/jakebutler22/live-market-workstation/tree/1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+      "status": 200,
+      "bytes": 309837,
+      "sha256": "67fd2c84a3c3008cfc8862d63ac9bbb25e41d484028fea675560a7caa77aa670",
+      "final_url": "https://github.com/jakebutler22/live-market-workstation/tree/1885ff34226ae117e1ce6c18b38cdf6469a7e35c"
+    },
+    {
+      "url": "https://github.com/jakebutler22/live-market-workstation/commit/1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+      "status": 200,
+      "bytes": 674578,
+      "sha256": "6256a0d37af123b90a308e3072d9fd217fb3434c24e2517ca3d01a80c37fa566",
+      "final_url": "https://github.com/jakebutler22/live-market-workstation/commit/1885ff34226ae117e1ce6c18b38cdf6469a7e35c"
+    },
+    {
+      "url": "https://github.com/jakebutler22/live-market-workstation/actions/runs/46560278428",
+      "status": 200,
+      "bytes": 152533,
+      "sha256": "6bf9fcc7c90a6bab20669af9168c44c9d477e2c3da614c23d170aad8b64bb113",
+      "final_url": "https://github.com/jakebutler22/live-market-workstation/actions/runs/46560278428"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/README.md",
+      "status": 200,
+      "bytes": 20045,
+      "sha256": "db1f016b70da19dd776dad02c8c33bc1649973e3e7d20a47578c0d2be6f587cf",
+      "final_url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/README.md"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/submissions/4.3/evidence/live-ai-final-source.json",
+      "status": 200,
+      "bytes": 125792,
+      "sha256": "5d5c35ca1959cd9785b0df63efccd0de2486380cb7f58c13af4cc0b594b3ae27",
+      "final_url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/submissions/4.3/evidence/live-ai-final-source.json"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/submissions/4.3/evidence/live-vision-final-source.json",
+      "status": 200,
+      "bytes": 25137,
+      "sha256": "37442792f5bd305a76ec7ef5c55e85529f4d37a3b3712d1e904e35684e05c2d5",
+      "final_url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/submissions/4.3/evidence/live-vision-final-source.json"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/submissions/4.3/evidence/final-chart-provider-input.png",
+      "status": 200,
+      "bytes": 88533,
+      "sha256": "9626d8c46c080b502f339a075c8fc984141623241a0b7507da93936cceaa9c95",
+      "final_url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/1885ff34226ae117e1ce6c18b38cdf6469a7e35c/submissions/4.3/evidence/final-chart-provider-input.png"
+    }
+  ],
+  "video": "MISSING: no recording or URL is fabricated"
+}

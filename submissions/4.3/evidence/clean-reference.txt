@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "reference_cases": 3,
+  "maximum_absolute_difference": 1.4210854715202004e-14,
+  "prefixes": 14,
+  "worked_final": {
+    "cash": "990",
+    "equity": "990",
+    "quantity": 0,
+    "realized_pnl": "-10",
+    "unrealized_pnl": "0",
+    "fees": "2"
+  },
+  "evidence": "/tmp/lmw43-clean-numerical.json"
+}

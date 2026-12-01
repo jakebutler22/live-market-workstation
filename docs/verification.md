@@ -68,7 +68,7 @@ Observed 30 November 2026 New York / 1 December UTC. Prior frozen submission evi
 
 | Check | Actual result and evidence |
 |---|---|
-| Backend | `.venv/bin/python -m pytest -q`: **111 passed, 75 subtests, 1.72s**, one existing Starlette/httpx deprecation warning. [Raw output](../submissions/4.3/evidence/backend-tests.txt). Compileall passed. |
+| Backend | `.venv/bin/python -m pytest -q`: **111 passed, 75 subtests, 1.76s**, one existing Starlette/httpx deprecation warning. [Raw output](../submissions/4.3/evidence/backend-tests.txt). Compileall passed. |
 | Independent numbers | Three pandas reference cases, 14 exact prefixes, zero mismatches; max difference 1.4210854715202004e-14, tolerance1e-10. Worked equity990/realized−10/fees2/flat. [Evidence](../submissions/4.3/evidence/numerical-verification.json). |
 | Browser | Five real frontend/backend tests passed in9.8s with explicitly labeled TEST MOCK provider, disposable DB and synthetic mic. Checks include checked later fills, isolation/persistence, grounded context, exact PNG transport, view-response race, denied/unavailable audio cleanup, keyboard/targets and three viewports. [Output](../submissions/4.3/evidence/browser-tests.txt). CSS125% content zoom tested; native IAB zoom shortcuts had no effect and native zoom is not claimed. |
 | Build |25modules;320.90kB JS/107.28kB gzip,131ms. [Output](../submissions/4.3/evidence/frontend-build.txt). No new runtime dependencies. |
@@ -80,3 +80,7 @@ Observed 30 November 2026 New York / 1 December UTC. Prior frozen submission evi
 Meaningful failures corrected: disconnect cancellation, malformed audio messages, false PNG-header acceptance, outage approval survival, historical future-tail context, mutable forming-candle rollback, regressing marks, SMA interpolation across gaps and stale view responses. The evidence log distinguishes actual defects from test fixtures. Whole-app success does not establish model accuracy or audible voice.
 
 Exact hosted-SHA and separate-clone results are recorded after the implementation freeze in `submissions/4.3/evidence/` and linked by the report. The combined30–60s recording remains missing, so the4.3 report stays NOT READY.
+
+### Exact-SHA hosted and clean-checkout results
+
+Implementation `1885ff34226ae117e1ce6c18b38cdf6469a7e35c` passed push run46560278428. The public job log shows111+75 in4.04s, five browser tests14.9s, reference3cases/14prefixes and build306ms. Independent clone passed111+75 in2.01s and five browser tests38.9s, fresh build210ms; no credentials or original DB copied. Its documented startup and actual historical browser/SQLite result were verified at5173/8000. Evidence: [hosted](../submissions/4.3/evidence/hosted-actions.json), [clone](../submissions/4.3/evidence/clean-checkout.json), [restored runtime](../submissions/4.3/evidence/restored-runtime.json). An alternate-port verification setup was corrected to the documented ports after the existing origin allowlist rejected it; app/security behavior was preserved.

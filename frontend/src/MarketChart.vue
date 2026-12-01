@@ -39,7 +39,7 @@ function snapshot(candles = []) {
   volumeSeries.setData(values.map(volumePoint))
   syncStrategy(true)
   fitted = false
-  if (values.length) { chart.timeScale().fitContent(); fitted = true }
+  if (values.length) { initialRange(); fitted = true }
   publishMetrics(start)
 }
 function update(candles = []) {
@@ -75,20 +75,28 @@ function update(candles = []) {
     volumeSeries.setData(values.map(volumePoint))
     if (range) chart.timeScale().setVisibleRange(range)
   }
-  if (!fitted && candleMap.size) { chart?.timeScale().fitContent(); fitted = true }
+  if (!fitted && candleMap.size && chart) { initialRange(); fitted = true }
   publishMetrics(start)
 }
 function lineData(point, key) { return point[key] == null ? { time: point.time } : { time: point.time, value: Number(point[key]) } }
 function syncLine(series, prior, values, key, reset) {
-  const next = new Map(values.map(point => [point.time, point[key]]))
+  const data = values.map(point => lineData(point, key))
+  let previous = null
+  for (const point of data) {
+    if (previous && (point.value == null || point.time > previous.time + 60)) previous.color = 'transparent'
+    if (point.value != null) previous = point
+  }
+  // LWC joins whitespace across line gaps. A transparent outgoing segment on
+  // the last known point prevents drawing invented SMA values during warm-up.
+  const next = new Map(data.map(point => [point.time, JSON.stringify(point)]))
   const previousTimes = [...prior.keys()]
   const nextTimes = [...next.keys()]
   const rebuild = reset || previousTimes.some((time, index) => time !== nextTimes[index]) || nextTimes.length < previousTimes.length
-  if (rebuild) series.setData(values.map(point => lineData(point, key)))
+  if (rebuild) series.setData(data)
   else {
     const lastTime = previousTimes.at(-1) ?? -Infinity
-    for (const point of values) {
-      if (!prior.has(point.time) || prior.get(point.time) !== point[key]) series.update(lineData(point, key), point.time < lastTime)
+    for (const point of data) {
+      if (!prior.has(point.time) || prior.get(point.time) !== next.get(point.time)) series.update(point, point.time < lastTime)
     }
   }
   return next
@@ -109,6 +117,10 @@ function strategy(points = [], signals = [], fills = [], config = {}) {
   syncStrategy()
 }
 function clearStrategy() { strategy([], [], [], {}) }
+function initialRange() {
+  // Keep the first view readable even when stored history spans several days.
+  chart.timeScale().setVisibleLogicalRange({ from: candleMap.size - 80, to: candleMap.size + 5 })
+}
 function fit() { chart?.timeScale().fitContent() }
 function focus(time) {
   if (!chart || !Number.isFinite(time) || !candleMap.size) return
@@ -116,6 +128,19 @@ function focus(time) {
   const from = Math.max(Math.min(...times), time - 20 * 60)
   const to = Math.min(Math.max(...times), time + 12 * 60)
   if (from < to) chart.timeScale().setVisibleRange({ from, to })
+}
+function capture() {
+  if (!chart || !candleMap.size) throw new Error('Load some candles before capturing the chart.')
+  // Supported 5.2 API includes the top layer (signal/fill markers) and all panes.
+  const canvas = chart.takeScreenshot(true, false)
+  if (!canvas.width || !canvas.height) throw new Error('The chart is not visible at a usable size.')
+  const range = chart.timeScale().getVisibleRange()
+  return {
+    image: canvas.toDataURL('image/png'), captured_ms: Date.now(), width: canvas.width, height: canvas.height,
+    visible_from_ms: typeof range?.from === 'number' ? range.from * 1000 : null,
+    visible_to_ms: typeof range?.to === 'number' ? range.to * 1000 : null,
+    candle_count: [...candleMap.keys()].filter(time => !range || (time >= range.from && time <= range.to)).length,
+  }
 }
 function inspect(param) { emit('inspect', typeof param.time === 'number' ? param.time : null) }
 
@@ -149,7 +174,7 @@ onMounted(() => {
   if (candleMap.size) snapshot(sorted())
 })
 onBeforeUnmount(() => { observer?.disconnect(); chart?.unsubscribeCrosshairMove(inspect); markers?.detach(); chart?.remove() })
-defineExpose({ snapshot, update, fit, focus, strategy, clearStrategy })
+defineExpose({ snapshot, update, fit, focus, capture, strategy, clearStrategy })
 </script>
 
 <template>

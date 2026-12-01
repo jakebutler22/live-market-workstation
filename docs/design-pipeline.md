@@ -1,6 +1,6 @@
 # Live Market Workstation design and data pipeline
 
-The preserved Assignment 4.1 foundation records Yahoo Finance observations, builds one-minute candles, and replays the recorded availability sequence. The original 4.1 implementation had no trading/account features. Assignment 4.2 adds a simulated SMA strategy and historical engine as described in the final section; AI features remain out of scope. The default instrument is **BHP.AX**, an ASX equity quoted in AUD, with volume measured in shares. The captured source was active but approximately 20 minutes delayed. Receiving delayed messages is not evidence of fresh prices; the interface keeps source age visible.
+The preserved Assignment 4.1 foundation records Yahoo Finance observations, builds one-minute candles, and replays the recorded availability sequence. The original 4.1 implementation had no trading/account features. Assignment 4.2 adds the simulated SMA strategy and historical engine; the cumulative Assignment 4.3 assistant, validation, AI account and audio paths are described below. The default instrument is **BHP.AX**, an ASX equity quoted in AUD, with volume measured in shares. The captured source was active but approximately 20 minutes delayed. Receiving delayed messages is not evidence of fresh prices; the interface keeps source age visible.
 
 ## File responsibilities
 
@@ -191,3 +191,42 @@ The supplied eight-bar fixture returned 990 equity, −10 realized, zero shares,
 ### Final presentation review
 
 The user delegated the review and requested a more natural interface (`prompts/04-review-and-polish.md`). The final pass uses sentence-case headings, larger essential text, a readable four-step crossover/order/fill/account story and expandable source/execution records. IDs and full timestamps remain available; the record shows unrounded execution prices. The original tokens, chart semantics, backend accounting and live/replay separation are unchanged. The final 1440×900 and 1280×800 screens, keyboard access, build and browser checks were observed again after these edits. AI assistance remains disclosed in `AI-USE.md`.
+
+## Assignment 4.3 extension
+
+Existing ingestion, candle processing, original paper trading and backtesting remain in place. `Service` now also owns one `AIWorkstation`. Accepted market data is saved first. The AI adapter consumes the same immutable event and persists its own account checkpoint before an AI update is broadcast. An AI persistence failure does not erase or block the canonical market event.
+
+### File map and decision timing
+
+- `backend/ai_state.py`: strict `Proposal`, bounded real-PNG validation and the causal `Run` adapter. Original quote availability produces live signals; recorded final bars use explicitly assumed close availability. Corrections never rewrite issued decisions.
+- `backend/strategy.py`: the original Decimal engine now has an opt-in deferred-order mode, explicit authorization/cancellation and JSON checkpoints. The original default SMA account still orders automatically. The AI account cannot execute an awaiting-decision order. Authorization records an activation cursor; live fills need a strictly newer accepted event. Generic partial exits allocate fee-inclusive basis proportionally, while the default SMA/AI policy still closes the full holding.
+- `backend/ai.py`: bounded authoritative context, bot lifecycle, one decision reservation per account/signal, post-response checks, transactional account/audit updates, read-only chat and chart analysis. Model waits happen outside the ingestion lock and SQLite transaction. The recorded session pauses its own clock during those waits.
+- `backend/ai_config.py` / `ai_provider.py`: literal local configuration and free-tier-only Gemini REST/native-audio protocol adapters; no permanent keys in the frontend and no paid fallback.
+- `backend/ai_audio.py`: origin-checked, one-session native audio relay, bounded frames, periodic fresh read-only context, 60-second limit and shielded cancellation cleanup.
+- `frontend/src/AIWorkspace.vue`, `useVoice.js`, `frontend/public/pcm-worklet.js`: compact assistant tabs, trace/history, actual microphone PCM and provider PCM playback. `MarketChart.capture()` returns the actual rendered canvas, including overlays and panes.
+
+A decision context binds run, symbol, source/receipt times, latest completed point, signal, account version and bot generation. The model returns the same context ID and symbol. Application checks run again after the response; a changed session, paused bot, superseding completed candle, account mutation, stale source or expired decision prevents authorization. New quotes during model latency cannot retrospectively fill an order. The model never supplies executable quantity and cannot call account/database tools.
+
+### SQLite extension
+
+| Table | Purpose |
+|---|---|
+| `ai_runs(id, mode, snapshot)` | Latest lossless JSON engine/adapter checkpoint per separate AI account. |
+| `ai_decisions(id, run_id, context_key, created_ms, payload)` | Unique reservation and context/proposal/check/action/order/fill/before-after trace. `(run_id, context_key)` prevents duplicate evaluation. |
+| `ai_events(id, run_id, kind, created_ms, payload)` | Append-only control, validation, execution and audio-session audit. |
+| `ai_chat(id, created_ms, role, content, context_id)` | Last 40 bounded conversational messages; read-only account access. |
+| `ai_analyses(id, created_ms, payload, image)` | Actual PNG bytes, hash, capture context and model interpretation. |
+
+Validation plus approval/order changes share a SQLite transaction. A failed save restores the in-memory checkpoint and disables automation. A restart preserves history, marks interrupted decisions skipped, cancels unfilled AI orders and requires explicit enable. Existing market tables and original 4.1/4.2 reports/captures are retained.
+
+### Source and design honesty
+
+The original tokens and compact terminal remain shared. Live, recorded AI, deterministic history and original replay contexts are labeled separately. A background Yahoo feed inspector is explicitly labeled when the AI account is displayed. TEST MOCK providers are visibly labeled in the isolated browser harness. Required AI-use disclosure remains accurate despite the request for a natural, understated presentation.
+
+Vision is read-only and includes actual PNG bytes, not just numerical context. PNG chunk checksums and bounded pixel decompression reject malformed images before a provider call. Native voice is also read-only: browser microphone frames are relayed to the model and model audio returns for playback. Mock protocol/audio tests are never proof of a live human conversation.
+
+### Final 4.3 audit details
+
+Run checkpoints copy mutable state so SQL rollback also restores the forming candle and cursor. AI marks include source/event/availability provenance, reject future-at-receipt and regressing source marks, and preserve old snapshots without invented IDs. Feed unavailability, pause and missing-minute gaps cancel approvals; a response must still refer to an awaiting order. Historical assistant context is bounded by that run's last known mark rather than the full saved snapshot. Chat/vision persist their bounded context and provider metadata, and saved images retain run identity.
+
+The first chart view shows the latest 80 logical bars; Fit chart remains explicit. Incremental updates preserve pan/zoom. Transparent outgoing SMA segments prevent line interpolation across missing warm-up windows. The accessible numerical inspector remains authoritative.

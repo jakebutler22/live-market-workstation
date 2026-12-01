@@ -210,7 +210,7 @@ def causal_check():
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset",type=Path,help="Optional frozen historical JSON list or {bars:[...]} to compare")
-    parser.add_argument("--output",type=Path,default=ROOT/"submissions/4.2/evidence/numerical-verification.json")
+    parser.add_argument("--output",type=Path,default=ROOT/"submissions/4.3/evidence/numerical-verification.json")
     arguments=parser.parse_args()
     bars=worked_bars()
     extra=[{"time":600,"end_ms":660000,"open":"9.00000000002","close":"9.00000000002"},

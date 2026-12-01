@@ -3,10 +3,11 @@ import time
 from .store import Store
 from .provider import YahooProvider, now_ms
 from .trading import Trading
+from .ai import AIWorkstation
 
 
 class Service:
-    def __init__(self, config):
+    def __init__(self, config, ai_provider=None):
         self.config = config
         self.store = Store(config.db_path, config.symbol)
         self.trading = Trading(self.store)
@@ -18,6 +19,7 @@ class Service:
         self.ticker = None
         self.lock = asyncio.Lock()
         self.last_duration_ms = None
+        self.ai = AIWorkstation(self,ai_provider)
 
     def status(self):
         latest_row = self.store.db.execute("SELECT * FROM events WHERE symbol=? AND kind='quote' ORDER BY id DESC LIMIT 1", (self.config.symbol,)).fetchone()
@@ -44,6 +46,7 @@ class Service:
         await self.provider.start()
 
     async def close(self):
+        await self.ai.close()
         await self.provider.stop()
         if self.ticker:
             self.ticker.cancel()
@@ -56,10 +59,18 @@ class Service:
             event, candles = self.store.append(kind,payload,received or now_ms())
             if event:
                 self.trading.consume(event)
+                try:
+                    self.ai.on_market(event)
+                except Exception:
+                    self.ai.enabled = False
+                    self.ai.state = "error"
+                    self.ai.error = "AI persistence failed; market capture continues independently"
                 self.last_duration_ms = round((time.perf_counter()-started)*1000,3)
                 paper = self.trading.paper()
                 await self.broadcast({"type":"update","event":event,"candles":candles,"status":self.status(),
                     "strategy":paper,"indicators":{k:paper[k] for k in ("points","signals","fills","config")}})
+                if self.ai.enabled or kind == "quote":
+                    await self.ai.publish()
             return event, candles
 
     async def set_feed(self,state,error):

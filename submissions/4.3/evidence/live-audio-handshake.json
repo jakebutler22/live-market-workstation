@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-12-01T02:02:56.178226+00:00",
+  "classification": "LIVE native-provider handshake through app relay; no microphone or spoken exchange tested",
+  "setup": {
+    "type": "audio_status",
+    "state": "connected",
+    "setupComplete": {},
+    "provider": "Google Gemini",
+    "model": "gemini-3.8-live",
+    "context_id": "ctx-e4a9a67d80495b5347fd88392dae84d4",
+    "session_id": "voice-316c1cde58474b55",
+    "max_seconds": 60
+  }
+}

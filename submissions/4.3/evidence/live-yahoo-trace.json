@@ -1,0 +1,67 @@
+{
+  "observed_utc": "2026-12-01T01:58:28.020536+00:00",
+  "classification": "LIVE Yahoo; original canonical SQLite, no mocks",
+  "ui_observation": "CUA Record details displayed event #8868, price55.54, source01:38:14UTC receipt01:58:15UTC; chart latest55.54; sourceage20m5s published20minute delay",
+  "database_query": "SELECT * FROM events WHERE id=8868; SELECT * FROM candle_versions WHERE event_id=8868",
+  "database_event": {
+    "id": 8868,
+    "source": "Yahoo Finance",
+    "symbol": "BHP.AX",
+    "kind": "quote",
+    "source_ms": 1796089094000,
+    "received_ms": 1796090295695,
+    "identity": "279ddd4bb02f57dc695aa4be58d510ceaac39c7bb15ef1b23719dacbd6807b52",
+    "fingerprint": "279ddd4bb02f57dc695aa4be58d510ceaac39c7bb15ef1b23719dacbd6807b52",
+    "revision": 1,
+    "supersedes_id": null,
+    "payload": {
+      "price": 55.54,
+      "raw": {
+        "change": -0.13999939,
+        "change_percent": -0.2514357,
+        "day_volume": "1798695",
+        "exchange": "ASX",
+        "id": "BHP.AX",
+        "last_size": "2",
+        "market_hours": 1,
+        "price": 55.54,
+        "price_hint": "2",
+        "quote_type": 8,
+        "time": "1796089094000"
+      },
+      "source_ms": 1796089094000
+    }
+  },
+  "database_candle_versions": [
+    {
+      "symbol": "BHP.AX",
+      "start_ms": 1796089080000,
+      "revision": 4,
+      "event_id": 8868,
+      "candle": {
+        "time": 1796089080,
+        "end_ms": 1796089140000,
+        "open": 55.54,
+        "high": 55.55,
+        "low": 55.54,
+        "close": 55.54,
+        "volume": null,
+        "volume_source": "unavailable",
+        "volume_event_id": null,
+        "volume_asof_ms": null,
+        "price_source": "sampled Yahoo quotes",
+        "elapsed": true,
+        "partial": true,
+        "capture_midinterval": false,
+        "gap": false,
+        "quote_count": 4,
+        "last_quote_event_id": 8868,
+        "revision": 4,
+        "last_event_id": 8868
+      }
+    }
+  ],
+  "api_equal_database": true,
+  "browser_console_errors_or_warnings": [],
+  "screenshot": "live-terminal-1440.jpg"
+}

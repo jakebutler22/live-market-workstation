@@ -1,9 +1,9 @@
 name: Workstation verification
 on:
   push:
-    branches: ['codex/assignment-4-2']
+    branches: ['codex/assignment-4-2', 'codex/assignment-4-3']
   pull_request:
-    branches: ['codex/assignment-4-2']
+    branches: ['codex/assignment-4-2', 'codex/assignment-4-3']
 permissions:
   contents: read
 jobs:
@@ -28,7 +28,7 @@ jobs:
       - name: Rules, accounting, persistence and independent numerical comparison
         run: |
           .venv/bin/python -m pytest -q
-          .venv/bin/python -m scripts.verify_strategy
+          .venv/bin/python -m scripts.verify_strategy --output submissions/4.3/evidence/numerical-verification.json
           npm --prefix frontend run build
       - name: Install isolated browser
         working-directory: frontend

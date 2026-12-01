@@ -129,12 +129,18 @@ def batch_sma(bars, config=None):
 
 
 class StrategyEngine:
-    def __init__(self, config=None, symbol="TEST", execution="next_open", run_id=None):
+    def __init__(self, config=None, symbol="TEST", execution="next_open", run_id=None, defer_orders=False):
         self.config = config_value(config)
         if execution not in ("next_open", "next_quote"):
             raise ValueError("execution must be next_open or next_quote")
         self.symbol, self.execution = symbol, execution
-        identity = json.dumps([symbol, execution, self.config.as_dict()], sort_keys=True, separators=(",", ":"))
+        if not isinstance(defer_orders, bool):
+            raise ValueError("defer_orders must be boolean")
+        self.defer_orders = defer_orders
+        identity_fields = [symbol, execution, self.config.as_dict()]
+        if defer_orders:
+            identity_fields.append({"defer_orders": True})
+        identity = json.dumps(identity_fields, sort_keys=True, separators=(",", ":"))
         self.run_id = run_id or hashlib.sha256(identity.encode()).hexdigest()[:16]
         self.points, self.signals, self.orders, self.fills, self.equity, self.audit = [], [], [], [], [], []
         self._window = deque(maxlen=self.config.slow)
@@ -184,6 +190,13 @@ class StrategyEngine:
         if event_id is not None and str(event_id) == str(order["confirmation_event_id"]):
             self.ignore("confirmation_event_cannot_fill_its_new_order", event_id, order_id=order["id"])
             return None
+        approval_cursor = order.get("approval_event_id")
+        cursor_number = self._numeric_event_id(approval_cursor)
+        if cursor_number is not None:
+            event_number = self._numeric_event_id(event_id)
+            if event_number is None or event_number <= cursor_number:
+                self.ignore("execution_event_not_after_approval", event_id, order_id=order["id"])
+                return None
         available_ms = int(execution_ms if available_ms is None else available_ms)
         if available_ms < order["submitted_ms"]:
             self.ignore("execution_available_before_decision", event_id, order_id=order["id"])
@@ -209,14 +222,18 @@ class StrategyEngine:
                     self._cash -= gross + fee
                     self._quantity = quantity
                     self._basis = gross + fee
-            elif self._quantity != quantity or not quantity:
+            elif not 0 < quantity <= self._quantity:
                 order.update(status="rejected", reason="position_unavailable")
             else:
                 net = gross - fee
+                allocated_basis = self._basis * quantity / self._quantity
                 self._cash += net
-                self._realized += net - self._basis
-                self._quantity, self._basis = 0, ZERO
-                self._round_trips += 1
+                self._realized += net - allocated_basis
+                self._quantity -= quantity
+                self._basis -= allocated_basis
+                if not self._quantity:
+                    self._basis = ZERO
+                    self._round_trips += 1
             self._pending = None
             if order["status"] == "rejected":
                 return None
@@ -233,6 +250,63 @@ class StrategyEngine:
             self.fills.append(fill)
             order.update(status="filled", reason=None, fill_id=fill_id)
             return deepcopy(fill)
+
+    @staticmethod
+    def _numeric_event_id(value):
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.lstrip("-").isdigit():
+            return int(value)
+        return None
+
+    def authorize_signal(self, signal_id, approved_ms, after_event_id, quantity=None):
+        """Queue an existing deferred signal after independent server approval.
+
+        The caller supplies only application-authorized quantity. Model output is
+        never passed here as an order ticket. Approval time/cursor are distinct
+        from source-candle confirmation, so already consumed quotes cannot fill.
+        """
+        if self._finished:
+            raise ValueError("strategy_finished")
+        order = next((order for order in self.orders if order["signal_id"] == signal_id), None)
+        if order is None:
+            raise ValueError("signal_not_found")
+        if order["status"] != "awaiting_decision":
+            raise ValueError("signal_not_awaiting_decision")
+        if self._pending is not None:
+            raise ValueError("another_order_pending")
+        if isinstance(approved_ms, bool) or not isinstance(approved_ms, int) or approved_ms < order["submitted_ms"]:
+            raise ValueError("approval_precedes_confirmation")
+        if isinstance(after_event_id, bool) or not isinstance(after_event_id, (int, str)) or after_event_id == "":
+            raise ValueError("approval_event_cursor_required")
+        approval_number = self._numeric_event_id(after_event_id)
+        confirmation_number = self._numeric_event_id(order["confirmation_event_id"])
+        if approval_number is not None and confirmation_number is not None and approval_number < confirmation_number:
+            raise ValueError("approval_event_precedes_confirmation")
+        quantity = order["quantity"] if quantity is None else quantity
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0 or quantity > self.config.quantity:
+            raise ValueError("quantity_outside_position_limit")
+        if order["side"] == "BUY" and self._quantity:
+            raise ValueError("already_long_no_pyramiding")
+        if order["side"] == "SELL" and quantity > self._quantity:
+            raise ValueError("position_unavailable")
+        order.update(status="pending", reason=None, quantity=quantity, submitted_ms=approved_ms,
+                     confirmation_event_id=after_event_id, approval_event_id=after_event_id,
+                     approved_ms=approved_ms)
+        self._pending = order
+        return deepcopy(order)
+
+    def cancel_pending(self, reason):
+        """Stop unfilled work, including model requests still awaiting approval."""
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("cancellation_reason_required")
+        cancelled = []
+        for order in self.orders:
+            if order["status"] in ("pending", "awaiting_decision"):
+                order.update(status="cancelled", reason=reason)
+                cancelled.append(deepcopy(order))
+        self._pending = None
+        return cancelled
 
     def open_bar(self, bar):
         if self.execution != "next_open" or not eligible(bar):
@@ -316,6 +390,8 @@ class StrategyEngine:
                          "candle_time": stamp, "status": "pending", "reason": None, "fill_id": None}
                 if not allow_trade:
                     order.update(status="skipped", reason="outside_selected_trading_range")
+                elif self.defer_orders:
+                    order.update(status="awaiting_decision", reason="ai_approval_required")
                 elif self._pending is not None:
                     order.update(status="skipped", reason="another_order_pending")
                 elif side == "BUY" and self._quantity:
@@ -357,6 +433,62 @@ class StrategyEngine:
                          "mode": "SIMULATED", "config": self.config.as_dict(), "points": self.points,
                          "signals": self.signals, "orders": self.orders, "fills": self.fills,
                          "equity": self.equity, "account": account, "summary": summary, "audit": self.audit})
+
+    def export_state(self):
+        """Lossless JSON checkpoint, including latent warm-up/pending state.
+
+        A public result alone cannot reconstruct a live strategy: deque contents,
+        the last nonzero side, dedup fingerprints and pending object identity all
+        matter. Checkpoints contain no provider secrets or executable code.
+        """
+        return {"schema_version": 1, "result": self.result(), "private": {
+            "defer_orders": self.defer_orders, "window": [exact(value) for value in self._window],
+            "last_time": self._last_time, "seen": [[stamp, value] for stamp, value in self._seen.items()],
+            "side": self._side, "pending_order_id": self._pending["id"] if self._pending else None,
+            "cash": exact(self._cash), "quantity": self._quantity, "basis": exact(self._basis),
+            "realized": exact(self._realized), "fees": exact(self._fees), "mark": exact(self._mark),
+            "mark_ms": self._mark_ms, "round_trips": self._round_trips, "finished": self._finished}}
+
+    @classmethod
+    def from_state(cls, snapshot):
+        """Restore an application checkpoint without replaying future decisions."""
+        if not isinstance(snapshot, dict) or snapshot.get("schema_version") != 1:
+            raise ValueError("unsupported_strategy_checkpoint")
+        try:
+            result, state = deepcopy(snapshot["result"]), deepcopy(snapshot["private"])
+            engine = cls(result["config"], result["symbol"], result["execution"], result["run_id"],
+                         defer_orders=state["defer_orders"])
+            for key in ("points", "signals", "orders", "fills", "equity", "audit"):
+                if not isinstance(result[key], list):
+                    raise ValueError("checkpoint_records_must_be_lists")
+                setattr(engine, key, result[key])
+            engine._window = deque((decimal(value, "checkpoint close", positive=True) for value in state["window"]),
+                                   maxlen=engine.config.slow)
+            engine._last_time = state["last_time"]
+            engine._seen = {int(stamp): value for stamp, value in state["seen"]}
+            engine._side = state["side"]
+            if engine._side not in (-1, 0, 1):
+                raise ValueError("invalid_checkpoint_side")
+            engine._cash = decimal(state["cash"], "checkpoint cash")
+            engine._quantity = state["quantity"]
+            if isinstance(engine._quantity, bool) or not isinstance(engine._quantity, int) or engine._quantity < 0:
+                raise ValueError("invalid_checkpoint_quantity")
+            engine._basis = decimal(state["basis"], "checkpoint basis", nonnegative=True)
+            engine._realized = decimal(state["realized"], "checkpoint realized")
+            engine._fees = decimal(state["fees"], "checkpoint fees", nonnegative=True)
+            engine._mark = None if state["mark"] is None else decimal(state["mark"], "checkpoint mark", positive=True)
+            engine._mark_ms = state["mark_ms"]
+            engine._round_trips = state["round_trips"]
+            engine._finished = state["finished"]
+            pending_id = state["pending_order_id"]
+            engine._pending = next((order for order in engine.orders if order["id"] == pending_id), None)
+            if pending_id is not None and (engine._pending is None or engine._pending["status"] != "pending"):
+                raise ValueError("invalid_checkpoint_pending_order")
+            if engine.result() != result:
+                raise ValueError("inconsistent_strategy_checkpoint")
+            return engine
+        except (KeyError, TypeError, InvalidOperation) as exc:
+            raise ValueError("invalid_strategy_checkpoint") from exc
 
 
 def run_backtest(bars, config=None, symbol="TEST", run_id=None, start_ms=None, end_ms=None, *, finalize=True):

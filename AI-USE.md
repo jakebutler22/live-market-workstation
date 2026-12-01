@@ -1,4 +1,4 @@
-# AI use for Assignments 4.1 and 4.2
+# AI use for Assignments 4.1, 4.2 and 4.3
 
 The implementation brief was prepared with ChatGPT prompt-building assistance, as stated in the assignment request. No earlier conversations, model versions, or usage history were available to verify.
 
@@ -35,3 +35,15 @@ The user’s later instruction, “Do my review yourself and make it look more h
 The November18 follow-up delegated the pending review to Codex and requested a more natural design. Codex performed an independent backend/data review, simplified interface/report language, enlarged essential text and moved technical identifiers into accessible disclosures. It did not claim a personal human review or remove the AI-use disclosure. Final local checks passed again, and the revised 55-second recording uses 160 actual screenshots over 55.185 seconds.
 
 The final 4.2 reviewed implementation is [18f89d505464d704a73b485dc03b4cebdd1baed2](https://github.com/jakebutler22/live-market-workstation/commit/18f89d505464d704a73b485dc03b4cebdd1baed2). Its actual push-triggered [hosted run](https://github.com/jakebutler22/live-market-workstation/actions/runs/44425505313) passed all steps. The final [55-second MP4](https://raw.githubusercontent.com/jakebutler22/live-market-workstation/18f89d505464d704a73b485dc03b4cebdd1baed2/submissions/4.2/evidence/demo.mp4) and evidence were checked anonymously, including full-file hash and byte-range retrieval. The later submission-documentation update preserves that implementation identifier. The delegated review was completed by Codex; it is not represented as a personal human code review.
+
+## Assignment 4.3
+
+The user supplied the master ChatGPT brief in `prompts/05-assignment-4-3.md`, requested free services and a natural restrained interface, and authorized agent review/scoped publication. Codex in the same desktop editor coordinated provider/core, frontend/audio and documentation agents. Exposed coding-agent identity remains Codex based on GPT-6; no undisclosed exact variant/earlier history or personal student code review is invented. Prior submissions remain unchanged.
+
+Runtime models are separate from coding assistance. Actual Google Gemini **gemini-3.5-flash-lite** calls produced grounded conversation, real chart-image interpretation and checked decisions. Current-source `ai-recorded-4062d76535a348ad` made three calls: one BUY and two HOLDs, one later fill and pause90/358 bars. An earlier three-fill run remains separate; model responses are nondeterministic and were not repeated to force preferred trades. **gemini-3.8-live** returned real native setup acknowledgment, with zero microphone/audio/transcript frames. Human speech/audible output is not verified.
+
+The earlier Geoapify key stayed locally under its actual provider name and was never sent to Google. A separate Gemini key was kept in ignored backend configuration; the user explicitly confirmed billing disabled/free-only before attempts. No SDK, billing setup, paid fallback or automatic retry was added. Free-tier confirmation is a user assertion, not a billing audit.
+
+Generated code was checked against actual source,111 backend tests/75 subtests, independent pandas,5 real-local-app browser tests with explicit TEST MOCK providers and separate live receipts. Corrections cover audio cleanup, malformed JSON/PNG, outage cancellation, selected historical context, monotonic marks, deep-copy rollback and stale frontend replies. An earlier vision narrative misstated 55.635 as 55.5635 and one chat strategy comparison was imprecise; clearer account-scope context and authoritative structured values are retained. The final actual90-bar image interpretation is separately recorded.
+
+The user explicitly cannot test the microphone now. No synthetic/prerecorded speech or prior silent video is substituted. The combined 30–60-second voice/process recording remains blocked. Exact clone/hosted/publication receipts are pending. Current status is in traceability/evidence docs; AI assistance and limitations are not concealed and no perfect grade is promised.

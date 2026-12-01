@@ -1,0 +1,18 @@
+
+> live-market-workstation@0.1.0 test:e2e
+> PLAYWRIGHT_BROWSERS_PATH=../.cache/ms-playwright playwright test
+
+[WebServer] (node:1401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:1410) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/assistant.spec.js:14:1 › TEST MOCK: checked recorded decision reaches a later fill; grounded chat and actual chart PNG persist without changing the SMA account (4.8s)
+  ✓  2 e2e/assistant.spec.js:154:1 › TEST MOCK: denied microphone and unavailable audio provider release real browser resources from a synthetic input (488ms)
+  ✓  3 e2e/assistant.spec.js:205:1 › TEST MOCK: a delayed old-view response cannot replace a new draft; 125% CSS content zoom preserves keyboard controls at 1280×800 (2.3s)
+  ✓  4 e2e/workstation.spec.js:3:1 › supplied accounting fixture: real HTTP round trip, indicators, signal to later fill, and durable isolation (575ms)
+  ✓  5 e2e/workstation.spec.js:37:1 › genuine recorded history, laptop keyboard focus, and preserved 4.1 replay (517ms)
+
+  5 passed (9.8s)

@@ -2,13 +2,38 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 import anyio
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect, HTTPException, Response
 from pydantic import BaseModel, Field
 from typing import Literal
 from .config import Config
 from .service import Service
 from .replay import Replay
 from .trading import batch_indicators
+from .ai_provider import ProviderError
+from .ai_audio import register_audio
+
+
+class EmptyRequest(BaseModel):
+    model_config = {"extra":"forbid","str_strip_whitespace":True}
+
+
+class BotRequest(EmptyRequest):
+    enabled: bool = Field(strict=True)
+    mode: Literal["live","recorded"] = "live"
+
+
+class ViewRequest(EmptyRequest):
+    view_mode: Literal["live","recorded","historical"] = "live"
+    run_id: str | None = Field(None,max_length=80)
+
+
+class ChatRequest(ViewRequest):
+    message: str = Field(min_length=1,max_length=2000)
+
+
+class VisionRequest(ViewRequest):
+    image: str = Field(max_length=2_800_000)
+    captured_ms: int | None = Field(None,ge=0,strict=True)
 
 
 class BacktestRequest(BaseModel):
@@ -25,20 +50,61 @@ class IndicatorRequest(BaseModel):
     slow: int = Field(20, ge=2, le=200, strict=True)
 
 
-def create_app(config=None, start_provider=None):
+def create_app(config=None, start_provider=None, ai_provider=None):
     config = config or Config()
     if start_provider is None:
         start_provider = os.getenv("CAPTURE_ENABLED", "1") != "0"
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.service = Service(config)
+        app.state.service = Service(config,ai_provider)
         if start_provider:
             await app.state.service.start()
         yield
         await app.state.service.close()
 
     app = FastAPI(title="Live Market Workstation · Assignments 4.1 / 4.2", lifespan=lifespan)
+
+    register_audio(app)
+
+    @app.get("/api/ai/status")
+    async def ai_status():
+        return app.state.service.ai.status()
+
+    @app.post("/api/ai/bot")
+    async def ai_bot(request: BotRequest):
+        return await app.state.service.ai.control(request.enabled,request.mode)
+
+    @app.post("/api/ai/decision")
+    async def ai_decision(request: EmptyRequest):
+        return await app.state.service.ai.evaluate()
+
+    async def assistant_call(call):
+        try:
+            return await call
+        except ProviderError as exc:
+            raise HTTPException(503,{"code":exc.code,"message":exc.message}) from exc
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+
+    @app.post("/api/ai/chat")
+    async def ai_chat(request: ChatRequest):
+        return await assistant_call(app.state.service.ai.chat(request.message,request.view_mode,request.run_id))
+
+    @app.delete("/api/ai/chat")
+    async def clear_ai_chat():
+        return await app.state.service.ai.clear_chat()
+
+    @app.post("/api/ai/vision")
+    async def ai_vision(request: VisionRequest):
+        return await assistant_call(app.state.service.ai.vision(request.image,request.view_mode,request.run_id,request.captured_ms))
+
+    @app.get("/api/ai/vision/{analysis_id}/image")
+    async def vision_image(analysis_id: str):
+        row = app.state.service.store.db.execute("SELECT image FROM ai_analyses WHERE id=?",(analysis_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404,"Chart capture not found")
+        return Response(bytes(row[0]),media_type="image/png",headers={"Cache-Control":"private, max-age=3600"})
 
     @app.get("/api/strategy")
     async def strategy():

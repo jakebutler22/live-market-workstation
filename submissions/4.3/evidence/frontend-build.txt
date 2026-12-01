@@ -1,0 +1,14 @@
+
+> live-market-workstation@0.1.0 build
+> vite build
+
+vite v8.3.7 building client environment for production...
+transforming...
+✓ 25 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:   0.30 kB
+dist/assets/index-D2Yd9xIk.css   30.95 kB │ gzip:   6.40 kB
+dist/assets/index-D0HK6XlB.js   320.90 kB │ gzip: 107.28 kB
+
+✓ built in 131ms

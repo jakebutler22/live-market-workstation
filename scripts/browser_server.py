@@ -6,6 +6,7 @@ from backend.config import Config
 from backend.store import Store
 from backend.trading import dataset
 from backend.main import create_app
+from scripts.browser_fixtures import BrowserProvider
 
 
 if __name__ == "__main__":
@@ -15,4 +16,9 @@ if __name__ == "__main__":
         for bar in dataset("yahoo-4-1")["bars"]:
             store.append("bar", {"start_ms":bar["time"]*1000, **{k:bar[k] for k in ("open","high","low","close","volume")}, "finalized":True},bar["end_ms"])
         store.close()
-        uvicorn.run(create_app(Config(db_path=path), start_provider=False), host="127.0.0.1", port=8123, log_level="warning")
+        provider = BrowserProvider()
+        app = create_app(Config(db_path=path), start_provider=False, ai_provider=provider)
+        @app.get("/_test/provider-requests")
+        async def fixture_requests():
+            return {"mode":"TEST MOCK", "requests":provider.requests}
+        uvicorn.run(app, host="127.0.0.1", port=8123, log_level="warning")

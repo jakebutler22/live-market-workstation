@@ -1,0 +1,42 @@
+{
+  "classification": "INDUCED real Yahoo upstream interruption through app pause/resume controls; application browser socket stayed connected",
+  "paused_sample": {
+    "utc": "2026-12-01T02:05:43.120330+00:00",
+    "state": "paused",
+    "source_ms": 1796089529000,
+    "received_ms": 1796090731961,
+    "age_seconds": 1214.120432861328,
+    "events": 9049
+  },
+  "browser_paused_second_sample": {
+    "source_age_text": "20m 31s",
+    "source_utc": "2026-12-01 01:45:29.000",
+    "receipt_utc": "2026-12-01 02:05:31.961",
+    "upstream": "Unavailable \u00b7 induced",
+    "application_socket": "connected",
+    "history_retained": true
+  },
+  "recovered_observed_utc": "2026-12-01T02:06:11.359858+00:00",
+  "recovered_status": {
+    "symbol": "BHP.AX",
+    "interval": 60,
+    "source": "Yahoo Finance",
+    "state": "receiving",
+    "upstream_state": "receiving",
+    "expected_delay_seconds": 1200,
+    "data_label": "ASX \u00b7 20 min delayed \u00b7 AUD",
+    "price_unit": "AUD",
+    "volume_unit": "shares",
+    "last_source_ms": 1796089569000,
+    "last_received_ms": 1796090769894,
+    "last_event_id": 9056,
+    "event_count": 9056,
+    "quote_count": 8078,
+    "duplicate_count": 361,
+    "error": null,
+    "volume_status": "Yahoo 1m reconciliation \u00b7 up to 30s polling lag; vendor delay additional",
+    "processing_ms": 21.227,
+    "database": "data/market.sqlite3"
+  },
+  "duplicate_quote_fingerprint_groups_in_canonical_sqlite": 0
+}

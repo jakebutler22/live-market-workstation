@@ -1,4 +1,4 @@
-# Live Market Workstation — Assignments 4.1 and 4.2
+# Live Market Workstation — Assignments 4.1, 4.2 and 4.3
 
 A local Vue / FastAPI / SQLite terminal for Yahoo Finance market observations, one-minute candlesticks with corresponding vendor interval volume, durable capture and isolated replay. Default **BHP.AX**: equity prices in **AUD**, volume in **shares**, **20-minute ASX quote delay**. LIVE means an actual upstream subscription, not zero-delay exchange data. Assignment 4.2 extends the same terminal with confirmed SMA crossovers, an explicitly simulated account and historical backtesting; verification is recorded separately.
 
@@ -100,3 +100,51 @@ npm --prefix frontend run test:e2e
 Observed final local checks: **45 backend tests +19 subtests passed**, **three pandas reference cases and 14 batch/incremental prefixes passed**, maximum reference difference **1.4210854715202004e-14** below **1e-10**, **two real frontend/backend browser tests passed in 2.5 seconds**, and the frontend production build passed (23 modules / 290.11 kB JS / 97.60 kB gzip). Reproduce with `.venv/bin/python -m pytest -q`, `.venv/bin/python -m scripts.verify_strategy`, `npm --prefix frontend run build`, and `npm --prefix frontend run test:e2e`. The push-triggered `.github/workflows/verify.yml` runs these checks on `codex/assignment-4-2`; the actual hosted run for the frozen implementation passed. 4.2 evidence is isolated under [submissions/4.2/evidence/](submissions/4.2/evidence/README.md). The delegated review is complete. Frozen implementation [18f89d505464d704a73b485dc03b4cebdd1baed2](https://github.com/jakebutler22/live-market-workstation/commit/18f89d505464d704a73b485dc03b4cebdd1baed2) passed [hosted Actions](https://github.com/jakebutler22/live-market-workstation/actions/runs/44425505313); the published video passed anonymous hash/range checks. [Video and metadata](submissions/4.2/demo-run-sheet.md).
 
 The original 4.1 artifacts remain frozen. The 4.2 publication record is in `submissions/4.2/evidence/hosted-actions.json` and `publication-access.json`; local and hosted checks use disposable test databases. The user delegated the final review to Codex, as recorded in `prompts/04-review-and-polish.md`.
+
+## Assignment 4.3: checked decisions and assistant workspace
+
+The current implementation adds a separate **SIMULATED AI account**, a checked decision endpoint, grounded conversation, actual chart-image capture, and a native two-way audio relay. The previous paper account, backtests and recorded market replay remain separate. The submitted 4.1 and 4.2 reports/evidence are preserved; the 4.3 Canvas draft is `submissions/4.3/report.md`, still named `report.md` when uploaded.
+
+**Live AI/audio verification is currently blocked by compatible credentials.** Geoapify keys authenticate maps and location APIs; they cannot authenticate Gemini models. The app leaves model/microphone controls unavailable when a compatible key and explicit free-tier confirmation are absent. It never replaces a missing provider with invented replies.
+
+### Free-only provider setup
+
+The runtime adapter uses the currently documented Gemini free-tier models `gemini-3.5-flash-lite` for text/image input and `gemini-3.8-live` for native audio. Use a Google AI Studio project with **billing disabled**. The app cannot determine a project's billing status from its API key; the local confirmation below records your check. Quota errors stop the request. There is no paid model, billing setup, tool execution, or automatic provider fallback. Google's free-tier data-use terms apply; see [provider research](docs/provider-ai.md).
+
+Create the ignored local `.env` file using `.env.example` as a guide:
+
+```dotenv
+GEMINI_API_KEY=your-local-key
+AI_FREE_TIER_CONFIRMED=1
+GEMINI_TEXT_MODEL=gemini-3.5-flash-lite
+GEMINI_LIVE_MODEL=gemini-3.8-live
+```
+
+Only set confirmation to `1` after checking that billing is disabled. Restart the backend after editing this file. AI configuration reads only these four literal assignments, without running shell code or exposing keys to the browser. Exported environment variables take precedence. Existing `SYMBOL` and `DATABASE_PATH` settings still use exported environment variables. Keep Geoapify or other service keys under their own names; the AI adapter ignores them.
+
+No additional runtime package is needed: existing `httpx` and `websockets` handle the provider protocols, and browser Web Audio handles PCM input/output. No model calls are needed for the deterministic tests.
+
+### Operating the new workspace
+
+- Open **Assistant** beside the existing Research inspector. Its provider state describes configuration, not proof of a successful live request.
+- Choose **Recorded Yahoo session** or **Live Yahoo observations**, then start the bot explicitly. It defaults to off on every process start. The recorded session uses the genuine saved Yahoo snapshot and an isolated account; it is not a reproducible AI backtest. Its clock pauses while a model decision is pending, then waits for the next eligible open. Live execution waits for a new accepted quote after approval.
+- A model may propose BUY, SELL or HOLD. The backend checks its strict schema, symbol/context, confirmed signal, freshness, account version, pause generation, size/position constraints and validity window. The application chooses quantity. HOLD, invalid output, conflicting recommendations, pauses, insufficient funds and provider failures create no trade.
+- One start permits at most three model decisions. Text/vision/decision requests are limited to six per minute locally. Pause cancels unfilled orders and invalidates responses still in flight.
+- Conversation is read-only and receives a bounded snapshot of the viewed account/session. Existing 4.1 replay has its own clock and does not enable assistant calls; use **AI SESSION** for the separate recorded-model workflow.
+- **Capture chart** exports the actual Lightweight Charts canvas. **Analyze chart** sends those PNG bytes plus backend context; the saved image and hash remain inspectable. Image analysis cannot trade.
+- **Start voice session** requests microphone access and opens a native Gemini Live session through the backend. Input is PCM16/16 kHz, output is provider PCM audio, with transcripts, mute, stop and a 60-second limit. The model has no execution tools. Stop, permission failure, disconnect or navigation releases microphone and audio resources.
+
+New SQLite tables (`ai_runs`, `ai_decisions`, `ai_events`, `ai_chat`, `ai_analyses`) initialize automatically in the same local database. AI account checkpoints preserve Decimal state, indicator memory, order/fill identity and approval cursors. A restart retains history but disables automation and cancels unfilled AI actions. Chat and image analysis never write to a simulated account.
+
+### Verification and troubleshooting
+
+```sh
+.venv/bin/python -m pytest -q
+.venv/bin/python -m scripts.verify_strategy
+npm --prefix frontend run build
+npm --prefix frontend run test:e2e
+```
+
+The browser harness injects an explicitly labeled **TEST MOCK** provider and a disposable database; it cannot use local credentials. Native audio protocol mocks verify transport and cleanup, not live speech. Live decision/chat/vision/audio observations must be recorded separately. Missing keys, quota, microphone permissions and provider closure remain visible errors while the market chart and original simulator continue operating.
+
+The current audit, source map, validation rules and remaining live/clean-checkout/submission checks are in [requirements traceability](docs/requirements-traceability.md), [AI integration notes](docs/ai-integrations.md), [decision validation](docs/decision-validation.md) and [evidence log](docs/evidence-log.md). The 4.3 report stays **NOT READY** until the actual live integrations, human speech exchange, clean checkout, hosted checks and combined 30–60-second video are verified.

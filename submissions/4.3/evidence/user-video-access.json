@@ -1,0 +1,66 @@
+{
+  "observed_utc": "2026-12-03T03:04:43.236658+00:00",
+  "media_commit": "e11c791328c2f9846241a9ca5f59c2031c32437a",
+  "authentication": "none; urllib without credentials, cookies or GitHub connector",
+  "tls": "Verification enabled with existing /etc/ssl/cert.pem; initial framework-Python default trust path failed. No verification bypass.",
+  "video_full": {
+    "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/demo-user-edited.mp4",
+    "status": 200,
+    "content_type": "application/octet-stream",
+    "content_range": null,
+    "bytes": 19913869,
+    "sha256": "a12a37e34c92b9121a1fab937ba7f14c9fdffa5feb4861430315e1661a2440a6"
+  },
+  "video_byte_range": {
+    "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/demo-user-edited.mp4",
+    "status": 206,
+    "content_type": "application/octet-stream",
+    "content_range": "bytes 0-1023/19913869",
+    "bytes": 1024,
+    "sha256": "dc920cd88836b09c75f54e1b5fe3aede96f2a96654e842d5dc86708f9e6e6c76"
+  },
+  "supporting_files": [
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/user-video-metadata.json",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "content_range": null,
+      "bytes": 3073,
+      "sha256": "cee1abd2d341dfe8f89d31b13812221e7bb900c3013814767d6b9c988edead95"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/user-recording-session.json",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "content_range": null,
+      "bytes": 21469,
+      "sha256": "bbd3c758f644f71dfa7bc2f3a9ed20252e89e2672c8275f07eb11df479ea84bb"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/user-video-poster.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "content_range": null,
+      "bytes": 492274,
+      "sha256": "d0624beeec35dddfff8780aaccd2acc84a6a8bf69b74ede7977a4b67b4cd5e62"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/user-video-voice.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "content_range": null,
+      "bytes": 458922,
+      "sha256": "55ed0d32c0067851e0fba612175e2812aa91c8fb60779a5715beb560627d5847"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jakebutler22/live-market-workstation/e11c791328c2f9846241a9ca5f59c2031c32437a/submissions/4.3/evidence/user-chart-provider-input.png",
+      "status": 200,
+      "content_type": "image/png",
+      "content_range": null,
+      "bytes": 50515,
+      "sha256": "b6773261f6aa648947f5c183ae9e138c6e69c35a41820130f1759c94b6e79aac"
+    }
+  ],
+  "access": "Public URLs verified; no instructor login or visibility change required. Content-Type is application/octet-stream; link is labeled open/download.",
+  "remaining_limitation": "User heard reply through headphones but its output is absent from recorded audio; no replacement speech fabricated."
+}

@@ -1,0 +1,102 @@
+{
+  "recording_date_local": "2026-12-02 21:48:41 America/New_York",
+  "source": {
+    "name": "Screen Recording 2026-12-02 at 9.48.41\u202fPM.mov",
+    "duration_seconds": 130.995,
+    "bytes": 45654752,
+    "sha256": "9617e65eb5cdd3adc428d5e34e665fd3d554a17daded871ac607a38b4c8cb2f5",
+    "original_preserved": true
+  },
+  "output": {
+    "file": "demo-user-edited.mp4",
+    "duration_seconds": 52.5,
+    "width": 1914,
+    "height": 1956,
+    "codec": "H.264 / AAC",
+    "frame_rate": 30,
+    "bytes": 19913869,
+    "sha256": "a12a37e34c92b9121a1fab937ba7f14c9fdffa5feb4861430315e1661a2440a6",
+    "video_tracks": 1,
+    "audio_tracks": 1,
+    "fast_start": true
+  },
+  "cuts": [
+    {
+      "start": 1,
+      "end": 5.5,
+      "label": "Live AI monitor: enable"
+    },
+    {
+      "start": 14,
+      "end": 21,
+      "label": "Live Yahoo candles and volume"
+    },
+    {
+      "start": 38.5,
+      "end": 43.5,
+      "label": "Feed age and persisted record"
+    },
+    {
+      "start": 71,
+      "end": 77,
+      "label": "Current live-account conversation"
+    },
+    {
+      "start": 83,
+      "end": 92,
+      "label": "Actual chart-image request and interpretation"
+    },
+    {
+      "start": 100,
+      "end": 116,
+      "label": "Human microphone exchange and stop"
+    }
+  ],
+  "body_duration_seconds": 47.5,
+  "process_card_seconds": 5,
+  "edits": [
+    "Original speed, hard cuts; no fabricated motion or speech.",
+    "Uniform crop removes180px of browser toolbar; app pixels otherwise retained.",
+    "Five-second authored process card summarizes the frozen real regression and saved test result."
+  ],
+  "audio": {
+    "original_microphone_audio_retained": true,
+    "voice_source_seconds": [
+      100,
+      116
+    ],
+    "voice_output_seconds": [
+      31.5,
+      47.5
+    ],
+    "voice_waveform_correlation": 0.9918746472406237,
+    "alignment_offset_samples_at_16khz": -22,
+    "model_reply_present_in_recording": false,
+    "runtime_human_voice": "User confirmed hearing native reply through headphones; SQLite and visible transcripts support it.",
+    "agent_audio_listening": false
+  },
+  "decode_verification": {
+    "decoded_presentation_order_increasing": true,
+    "fully_decoded_frames": 1575,
+    "last_decoded_seconds": 52.46666666666667,
+    "note": "Compressed H.264 sample PTS can be reordered by B-frames; decoded presentation order is checked here.",
+    "reader_completed": true
+  },
+  "visual_review_seconds": [
+    1,
+    6,
+    13,
+    20,
+    28,
+    34,
+    39,
+    43,
+    46,
+    49,
+    52
+  ],
+  "source_code_unchanged_from": "1885ff34226ae117e1ce6c18b38cdf6469a7e35c",
+  "actual_edit_tools": "Existing macOS Swift6.1.2/AVFoundation, AppKit; project Python/NumPy for inspection. No packages installed.",
+  "revised_approach": "First exports omitted the low-frame-rate process still. A regular30fps process-card encode fixed the truncation; final52.5s duration and all1575decoded frames were checked. Rejected exports remain only in ignored cache.",
+  "status": "NOT READY: the model reply is not audible in the recording."
+}

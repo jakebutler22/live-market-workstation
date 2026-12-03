@@ -1,25 +1,23 @@
 # Assignment 4.3 demonstration video
 
-The created video is **58 seconds**,1440×900 H.264, with short captions and no audio. It records actual app interaction and a genuine process note. It is not proof of a human microphone exchange. The final report contains the verified public link; local file: `submissions/4.3/evidence/demo.mp4`.
+The current edit uses the user's native screen recording from **2 December 2026, 9:48:41 PM New York time**. Its original 130.995-second MOV remains untouched on the Desktop. The new file is [demo-user-edited.mp4](../submissions/4.3/evidence/demo-user-edited.mp4): a 52.5-second, 1914×1956 H.264/AAC edit with six original-speed excerpts and a five-second process card. Encoding validation and public-link checks are recorded separately when complete. The earlier silent 58-second video and its metadata remain unchanged.
 
-|Time|Actual recorded content|
-|---|---|
-|0–8s|Live Yahoo chart, source age and saved receipt details.|
-|8–17s|Recorded AI session: confirmed BUY, selected decision and later fill.|
-|17–24s|Checked SELL and flat account: cash9996.40 AUD, zero shares,2 fees; third response HOLD.|
-|24–34s|Actual question and Gemini reply using this run's cash/position.|
-|34–44s|Actual49-bar chart PNG sent to Gemini; real interpretation shown.|
-|44–50s|Voice controls, with explicit caption that human microphone verification is pending.|
-|50–58s|Read-only actual frozen source regression and stored111+75 passing result, explaining the feed-gap approval fix.|
+| Edited time | Source time | Content |
+|---|---|---|
+| 0–4.5s | 1–5.5s | Enable the live AI bot. |
+| 4.5–11.5s | 14–21s | Market chart. |
+| 11.5–16.5s | 38.5–43.5s | Feed and persistence inspector. |
+| 16.5–22.5s | 71–77s | New conversation using the current live account. |
+| 22.5–31.5s | 83–92s | Chart-image interpretation. |
+| 31.5–47.5s | 100–116s | Genuine human microphone session and Stop. |
+| 47.5–52.5s | Added card | Clearly labeled process note: the frozen feed-gap regression at `tests/test_ai_workstation.py:474` and the previously verified 111 tests/75 subtests. This is not a new test run. |
 
-The account uses genuine Yahoo final bars and assumed close availability, not current-market AI execution. The source application remains at1885ff34226ae117e1ce6c18b38cdf6469a7e35c. Original4.1/4.2 videos are unchanged. The recording method and capture timestamps are in video-metadata.json; the new real session/context/proposal/fill/chat/vision records are in video-session.json.
+The active live AI account shows **AUD 10,000 and zero shares**. A saved recorded decision showing HOLD and AUD 9,996.40 belongs to a different recorded account. Do not describe that saved value as the current live account or as a new live fill.
 
-## Remaining human voice requirement
+## One remaining recording fix
 
-The video is a useful demonstration/process tour, but its voice segment shows controls only. A genuine person must still speak to the real native model, hear its reply and stop the mic. Preserve that actual audible exchange in the eventual final combined30–60-second submission video. Do not treat captions, synthetic speech or a setup acknowledgment as that proof. The report stays NOT READY until this gap is resolved.
+The user confirmed that the real model spoke back through headphones. This is **user-verified runtime voice behavior**, supported by SQLite voice event **233**, session `voice-926e611ac0c14d5c`, Gemini `gemini-3.8-live`: 119 microphone frames, 20 model audio chunks, one input transcript and six output transcripts. It is not an agent listening claim. The reply is absent from the recording's audio, so the submission remains **NOT READY** for that specific missing evidence.
 
-## Captions and narration for a later human take
+Record a replacement **15–20-second Voice segment** with system audio enabled, or use speakers and verify that the microphone captures the reply. Ask “What are my simulated cash and shares? Answer briefly.” Let the audible response finish, then press **Stop**. Play the clip back and confirm both voices are audible before replacing the existing Voice cut. Preserve the current account context and keep private configuration outside the recording. Do not add synthesized dialogue.
 
-“This uses Yahoo observations, and its source age stays visible. The recorded AI session has a separate simulated account. The model proposes; the backend checks before a later price fills the order. This run bought, sold, then held, leaving 9996.40 cash and no shares. Conversation uses this account, and vision receives the chart image itself. [Ask a real brief question and let the native reply be heard.] Review caught an old approval surviving a feed gap; the regression now checks that recovery cannot execute it.”
-
-Apple documents Shift–Command–5 and Options → Microphone in [its recording guide](https://support.apple.com/en-ie/102618). Verify a short playback captures both your question and the real provider reply. Use an already available recorder; no new dependency is needed. Keep private configuration/editor panes outside the recording. After verifying duration/audio/content, publish accessibly and update only the report's voice/video status and real link. Canvas receives only the4.3 `report.md`.
+On Mac, press **Shift–Command–5**, choose the app area and select a microphone under **Options**. Enable system audio if the recorder offers it. [Apple's recording guide](https://support.apple.com/en-us/102618). After the replacement, recheck 30–60-second total duration, audio, public access and the 4.3 report link. Canvas receives only `submissions/4.3/report.md`, uploaded as `report.md`.

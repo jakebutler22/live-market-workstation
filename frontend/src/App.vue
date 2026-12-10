@@ -13,6 +13,7 @@ const status = shallowRef({ source: 'Yahoo Finance', symbol: '—', interval: 60
 const candles = shallowRef([])
 const events = shallowRef([])
 const selectedTime = ref(null)
+const selectedStrategyTime = ref(null)
 const hoveredTime = ref(null)
 const now = ref(Date.now())
 const socketState = ref('connecting')
@@ -20,10 +21,19 @@ const replay = shallowRef({ state: 'ready', position: 0, total: 0, clock_ms: nul
 const speed = ref(20)
 const error = ref('')
 const pending = ref(false)
+const instrumentBusy = ref(false)
+const instrumentTarget = ref('')
+const marketInstruments = [
+  { symbol: 'MSFT', label: 'Microsoft · MSFT' },
+  { symbol: 'ANT', label: 'Anthropic · ANT' },
+  { symbol: 'AAPL', label: 'Apple · AAPL' },
+  { symbol: 'BTC-USD', label: 'Bitcoin · BTC-USD' },
+]
 const notice = ref('')
 const metrics = shallowRef({ snapshots: 0, incrementalUpdates: 0, lastRenderMs: 0, visibleCandles: 0 })
 const paperResult = shallowRef(null)
 const liveIndicators = shallowRef(null)
+const liveChartIndicators = shallowRef(null)
 const replayIndicators = shallowRef(null)
 const historicalResult = shallowRef(null)
 const datasets = shallowRef([])
@@ -34,13 +44,25 @@ const assistantOpen = ref(false)
 const aiState = shallowRef(null)
 const aiError = ref('')
 let aiTimer, aiAbort, aiLoading = false, aiRunKey = null
+let chartIndicatorTimer, chartIndicatorAbort
 let socket, ageTimer, reconnectTimer, indicatorTimer, indicatorAbort, generation = 0, retry = 0, destroyed = false, liveStrategyRevision = 0
 
 const visibleResult = computed(() => mode.value === 'ai' ? aiState.value?.account : mode.value === 'historical' ? historicalResult.value : mode.value === 'replay' ? replayIndicators.value : paperResult.value)
-const overlayResult = computed(() => mode.value === 'ai' ? aiState.value?.chart : mode.value === 'live' ? liveIndicators.value || paperResult.value : visibleResult.value)
+const overlayResult = computed(() => mode.value === 'ai' ? aiState.value?.chart : mode.value === 'live' ? liveChartIndicators.value ? { ...(liveIndicators.value || paperResult.value || {}), points: liveChartIndicators.value.points, config: liveChartIndicators.value.config } : liveIndicators.value || paperResult.value : visibleResult.value)
 const aiViewMode = computed(() => mode.value === 'historical' ? 'historical' : mode.value === 'ai' ? aiState.value?.bot?.mode || 'recorded' : 'live')
 const latestAIDecision = computed(() => aiState.value?.decisions?.slice().sort((a, b) => b.created_ms - a.created_ms)[0])
-const inspectedPoint = computed(() => overlayResult.value?.points?.find(point => point.time === inspected.value?.time))
+const inspectedLedgerPoint = computed(() => mode.value === 'live' && selectedTime.value != null && selectedStrategyTime.value === inspected.value?.time ? paperResult.value?.points?.find(point => point.time === inspected.value?.time) : null)
+const inspectedExactPoint = computed(() => inspectedLedgerPoint.value || overlayResult.value?.points?.find(point => point.time === inspected.value?.time))
+const completedPointFallback = computed(() => {
+  if (inspectedExactPoint.value || selectedTime.value != null || hoveredTime.value != null ||
+      inspected.value?.elapsed !== false || inspected.value?.time !== latest.value?.time) return null
+  // A forming candle has no confirmed SMA yet. Follow the latest completed
+  // point, including a null warm-up value, without borrowing a future point.
+  return (overlayResult.value?.points || []).filter(point => point.time < inspected.value.time)
+    .reduce((last, point) => !last || point.time > last.time ? point : last, null)
+})
+const inspectedPoint = computed(() => inspectedExactPoint.value || completedPointFallback.value)
+const inspectedPointContext = computed(() => [mode.value === 'live' && liveChartIndicators.value && !inspectedLedgerPoint.value ? 'Chart SMA · finalized Yahoo closes' : '', completedPointFallback.value ? `Last completed candle · ${utc(completedPointFallback.value.time * 1000, false)} UTC` : ''].filter(Boolean).join(' · '))
 const strategyConfig = computed(() => visibleResult.value?.config || overlayResult.value?.config || { fast: 5, slow: 20 })
 const fastWindow = computed(() => strategyConfig.value.fast ?? strategyConfig.value.fast_window ?? 5)
 const slowWindow = computed(() => strategyConfig.value.slow ?? strategyConfig.value.slow_window ?? 20)
@@ -78,6 +100,29 @@ const livePrice = computed(() => latest.value?.close)
 const delta = computed(() => inspected.value ? inspected.value.close - inspected.value.open : null)
 
 function number(value, precision = 2) { return value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision }) }
+async function switchInstrument(event) {
+  const symbol = event.target.value
+  if (instrumentBusy.value || symbol === status.value.symbol) return
+  instrumentBusy.value = true
+  instrumentTarget.value = symbol
+  error.value = ''
+  notice.value = `Switching to ${marketInstruments.find(item => item.symbol === symbol)?.label || symbol}…`
+  try {
+    const response = await fetch('/api/instrument', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol }) })
+    const result = await response.json()
+    if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : `Instrument switch failed (${response.status}).`)
+    try { localStorage.removeItem('lmw.lastBacktest') } catch { /* Browser storage is optional. */ }
+    // A fresh view releases old sockets/audio and prevents another instrument's
+    // pending response, replay clock or chart state from entering this session.
+    window.location.reload()
+  } catch (problem) {
+    error.value = problem.message
+    notice.value = ''
+    instrumentTarget.value = ''
+    event.target.value = displaySymbol.value
+    instrumentBusy.value = false
+  }
+}
 function utc(value, full = true) {
   if (value == null || !Number.isFinite(Number(value))) return 'Unknown'
   try { const date = new Date(Number(value)).toISOString(); return full ? `${date.slice(0, 10)} ${date.slice(11, 23)}` : date.slice(11, 19) } catch { return 'Unknown' }
@@ -153,6 +198,24 @@ function requestReplayIndicators() {
     } catch (problem) { if (problem.name !== 'AbortError' && token === generation) error.value = problem.message }
   }, 150)
 }
+function requestChartIndicators() {
+  if (chartIndicatorTimer || mode.value !== 'live' || destroyed) return
+  chartIndicatorTimer = setTimeout(async () => {
+    chartIndicatorTimer = null
+    const token = generation
+    chartIndicatorAbort?.abort()
+    chartIndicatorAbort = new AbortController()
+    try {
+      const response = await fetch('/api/chart-indicators', { signal: chartIndicatorAbort.signal })
+      if (!response.ok) return // Retain the last known values during backend recovery.
+      const result = await response.json()
+      if (!destroyed && token === generation && mode.value === 'live' && (!result.symbol || result.symbol === status.value.symbol)) {
+        liveChartIndicators.value = result
+        applyOverlays()
+      }
+    } catch (problem) { if (problem.name !== 'AbortError') console.warn('Chart indicators unavailable; retained prior values.') }
+  }, 150)
+}
 function accept(message) {
   if (message.ai) receiveAI(message.ai)
   if (message.type === 'ai') return
@@ -167,6 +230,7 @@ function accept(message) {
   }
   if (message.type === 'error') error.value = message.detail || message.error || 'The backend could not complete this operation.'
   if (mode.value === 'live') {
+    if (message.type === 'snapshot' || message.event?.kind === 'bar') requestChartIndicators()
     if (message.strategy) { paperResult.value = message.strategy.paper || message.strategy; liveStrategyRevision++ }
     if (message.indicators) liveIndicators.value = message.indicators
     if (message.strategy || message.indicators) applyOverlays()
@@ -275,6 +339,8 @@ function changeMode(next) {
   else if (mode.value === 'ai') assistantOpen.value = false
   if (mode.value === next) return
   mode.value = next
+  selectedStrategyTime.value = null
+  clearTimeout(chartIndicatorTimer); chartIndicatorTimer = null; chartIndicatorAbort?.abort()
   clearTimeout(indicatorTimer); indicatorTimer = null; indicatorAbort?.abort()
   chart.value?.clearStrategy()
   if (next === 'ai') {
@@ -317,8 +383,8 @@ async function interruptFeed() {
   } catch (problem) { error.value = problem.message }
   finally { pending.value = false }
 }
-function selectCandle(time) { selectedTime.value = selectedTime.value === time ? null : time }
-function inspectStrategy(time) { selectedTime.value = time; chart.value?.focus(time) }
+function selectCandle(time) { selectedStrategyTime.value = null; selectedTime.value = selectedTime.value === time ? null : time }
+function inspectStrategy(time) { selectedStrategyTime.value = time; selectedTime.value = time; chart.value?.focus(time) }
 function tableKey(event, candle) {
   const index = candles.value.findIndex(c => c.time === candle.time)
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -330,19 +396,20 @@ function tableKey(event, candle) {
 onMounted(async () => {
   ageTimer = setInterval(() => { now.value = Date.now() }, 1000)
   connect()
+  requestChartIndicators()
   loadStrategy()
   restoreBacktest()
   loadAI()
   aiTimer = setInterval(loadAI, 2000)
 })
-onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer); clearInterval(aiTimer); aiAbort?.abort(); clearTimeout(reconnectTimer); clearTimeout(indicatorTimer); indicatorAbort?.abort(); socket?.close() })
+onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer); clearInterval(aiTimer); aiAbort?.abort(); clearTimeout(reconnectTimer); clearTimeout(indicatorTimer); indicatorAbort?.abort(); clearTimeout(chartIndicatorTimer); chartIndicatorAbort?.abort(); socket?.close() })
 </script>
 
 <template>
   <div class="workstation">
     <header class="topbar">
       <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">▥</span><span>Live Market <strong>Workstation</strong><small>Market data &amp; paper research</small></span></a>
-      <div class="instrument"><strong>{{ displaySymbol }}</strong><span>1 min</span><span class="source-name">{{ mode === 'historical' && historicalDataset?.synthetic ? 'Synthetic example' : 'Yahoo Finance' }}</span></div>
+      <div class="instrument"><select class="instrument-select" aria-label="Market instrument" data-testid="market-instrument" :value="instrumentTarget || displaySymbol" :disabled="instrumentBusy || status.symbol === '—'" @change="switchInstrument"><option v-if="!marketInstruments.some(item => item.symbol === displaySymbol)" :value="displaySymbol">{{ displaySymbol }}</option><option v-for="item in marketInstruments" :key="item.symbol" :value="item.symbol">{{ item.label }}</option></select><span>{{ instrumentBusy ? 'Switching…' : '1 min' }}</span><span class="source-name">{{ mode === 'historical' && historicalDataset?.synthetic ? 'Synthetic example' : 'Yahoo Finance' }}</span></div>
       <nav class="mode-switch" aria-label="Data mode">
         <button :aria-pressed="mode === 'live'" :class="{ active: mode === 'live' }" @click="changeMode('live')">LIVE</button>
         <button :aria-pressed="mode === 'replay'" :class="{ active: mode === 'replay' }" @click="changeMode('replay')">REPLAY</button>
@@ -377,7 +444,7 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
           <div><span>VOL</span><strong class="mono">{{ number(inspected?.volume, 0) }}</strong><span v-if="inspected?.volume_partial">PARTIAL</span></div>
           <div class="candle-change mono" :class="direction(inspected)">{{ delta == null ? '—' : `${delta > 0 ? '+' : ''}${number(delta)}` }}</div>
         </div>
-        <div class="strategy-chart-strip"><span><i class="line-key fast-line"></i>SMA {{ fastWindow }} <strong class="mono">{{ number(inspectedPoint?.fast, 4) }}</strong></span><span><i class="line-key slow-line"></i>SMA {{ slowWindow }} <strong class="mono">{{ number(inspectedPoint?.slow, 4) }}</strong></span><span class="marker-key positive">↑ UP</span><span class="marker-key negative">↓ DOWN</span><span class="marker-key fill-key">■ Simulated fill</span><span class="strategy-input-label">{{ mode === 'ai' ? 'AI proposal → backend checks → simulated fill' : mode === 'live' ? 'Original quote inputs' : mode === 'replay' ? 'Replay indicators · no trades' : 'Historical · later-bar fills' }}</span></div>
+        <div class="strategy-chart-strip"><span><i class="line-key fast-line"></i>SMA {{ fastWindow }} <strong class="mono">{{ number(inspectedPoint?.fast, 4) }}</strong></span><span><i class="line-key slow-line"></i>SMA {{ slowWindow }} <strong class="mono">{{ number(inspectedPoint?.slow, 4) }}</strong></span><span v-if="inspectedPointContext" class="mono" data-testid="sma-point-reference">{{ inspectedPointContext }}</span><span class="marker-key positive">↑ UP</span><span class="marker-key negative">↓ DOWN</span><span class="marker-key fill-key">■ Simulated fill</span><span class="strategy-input-label">{{ mode === 'ai' ? 'AI proposal → backend checks → simulated fill' : mode === 'live' ? 'Original quote inputs' : mode === 'replay' ? 'Replay indicators · no trades' : 'Historical · later-bar fills' }}</span></div>
         <div class="chart-stage">
           <MarketChart ref="chart" @inspect="hoveredTime = $event" @performance="metrics = $event" />
           <div v-if="!candles.length" class="chart-empty"><span class="empty-reticle" aria-hidden="true">＋</span><strong>{{ mode === 'ai' ? 'Your AI session starts here' : mode === 'historical' ? backtestBusy ? 'Running historical simulation' : 'Choose a recorded dataset' : mode === 'replay' ? 'Your recording, in sequence' : 'Waiting for market observations' }}</strong><p>{{ mode === 'ai' ? 'Start the AI bot with live observations or a recorded Yahoo session. Its account remains separate from the SMA paper ledger.' : mode === 'historical' ? 'Run a backtest to inspect indicators, signals and later simulated fills.' : mode === 'replay' ? 'Start replay to rebuild candles from saved events.' : 'The chart will populate when Yahoo observations or reconciled history arrive.' }}</p><span>{{ mode === 'ai' ? aiState?.provider?.available ? 'The bot is off until you start it.' : 'AI provider unavailable · no model output is being simulated.' : mode === 'historical' ? 'Historical results never change the live paper account.' : mode === 'replay' ? `${replay.total || 0} recorded events available` : 'No synthetic prices or volume are displayed.' }}</span></div>
@@ -402,7 +469,7 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
         <nav class="inspector-switch" aria-label="Inspector workspace"><button :aria-pressed="!assistantOpen" :class="{ active: !assistantOpen }" @click="switchInspector('research')">Research</button><button :aria-pressed="assistantOpen" :class="{ active: assistantOpen }" @click="switchInspector('assistant')" data-testid="assistant-workspace-toggle">Assistant <span v-if="aiState?.provider?.available" class="state-dot positive" aria-hidden="true"></span></button></nav>
         <AIWorkspace v-show="assistantOpen" :state="aiState" :error="aiError" :active="assistantOpen" :view-mode="aiViewMode" :run-id="historicalResult?.id" :blocked="mode === 'replay'" :capture-chart="captureForAI" @update="receiveAI" @refresh="loadAI" @session="changeMode('ai')" />
         <div v-show="!assistantOpen" class="research-stack">
-        <StrategyPanel :result="visibleResult" :point="inspectedPoint" :mode="mode" />
+        <StrategyPanel :result="visibleResult" :point="inspectedPoint" :point-context="inspectedPointContext" :mode="mode" />
         <HistoricalPanel :datasets="datasets" :selected="selectedDataset" :busy="backtestBusy" :run="historicalResult" :mode="mode" @select="selectedDataset = $event" @run="runBacktest" @open="changeMode('historical')" />
         <section v-if="mode !== 'historical'" class="panel feed-panel" aria-labelledby="feed-title">
           <div class="panel-heading compact-heading"><h2 id="feed-title">{{ mode === 'ai' ? 'Background Yahoo feed' : 'Feed & capture' }}</h2><span class="mini-tag">{{ mode.toUpperCase() }}</span></div>

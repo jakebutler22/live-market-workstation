@@ -9,6 +9,9 @@ from .config import instrument_metadata
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = {"yahoo-4-1": ROOT / "fixtures/historical/bhp-4-1.json",
             "yahoo-msft": ROOT / "fixtures/historical/msft-presentation.json",
+            "yahoo-ant": ROOT / "fixtures/historical/ant-presentation.json",
+            "yahoo-aapl": ROOT / "fixtures/historical/aapl-presentation.json",
+            "yahoo-btc-usd": ROOT / "fixtures/historical/btc-usd-presentation.json",
             "worked-eight": ROOT / "fixtures/worked-eight.json"}
 
 
@@ -102,6 +105,7 @@ class Trading:
     def paper(self):
         result = self.engine.result()
         result["account"]["currency"] = instrument_metadata(self.store.symbol)["currency"]
+        result["account"]["quantity_unit"] = "BTC" if self.store.symbol == "BTC-USD" else "shares"
         result["account"].update(self.mark_meta)
         return result | {"id": "paper-v1", "mode": "SIMULATED PAPER",
             "last_event_id": self.cursor, "forming_excluded": True,
@@ -152,6 +156,7 @@ class Trading:
             return json.loads(row[0])
         result = run_backtest(data["bars"], config, data["symbol"], run_id=run_id, start_ms=start_ms, end_ms=end_ms)
         result["account"]["currency"] = data["currency"]
+        result["account"]["quantity_unit"] = "BTC" if data["symbol"] == "BTC-USD" else "shares"
         result.update({"id": run_id, "mode": "HISTORICAL · SIMULATED", "dataset": metadata(data),
                        "bars": data["bars"], "parameters": parameters})
         with self.store.db:

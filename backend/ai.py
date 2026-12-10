@@ -170,6 +170,7 @@ class AIWorkstation:
         run = run or self.run
         result = run.engine.result()
         result["account"]["currency"] = instrument_metadata(run.symbol)["currency"]
+        result["account"]["quantity_unit"] = "BTC" if run.symbol == "BTC-USD" else "shares"
         buys = [fill for fill in result["fills"] if fill["side"] == "BUY"]
         result["account"]["average_entry_price"] = buys[-1]["price"] if buys and result["account"]["quantity"] else None
         result["account"]["buying_power"] = result["account"]["cash"]

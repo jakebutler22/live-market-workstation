@@ -243,3 +243,11 @@ The live walkthrough found Yahoo snapshots with summed minute volumes above thei
 ### Class capture migration and checkpoint safety
 
 On startup `Store._rebuild_engine` compares reconstructed candle semantics with the latest saved versions. Changed derived values append a new version referencing their existing accepted event; all old versions and receipts remain. Unchanged candles retain the saved revision counter so a later update cannot collide. Repeating startup is stable. The same alignment runs after transaction rollback. A compatible MSFT recorded AI checkpoint restores paused, never enabled: its snapshot hash or exact retained source-ID/time/OHLCV prefix must match the pinned recording. Cash, fills and call count persist; pending execution is canceled.
+
+### Four-instrument selector and chart SMA
+
+`POST /api/instrument` accepts only MSFT, ANT, AAPL or BTC-USD. `backend/config.py` maps the symbols to isolated databases/snapshots and units. The application caches at most four workspaces, stops the previous provider/clock and cancels automation before starting the selected one. Existing browser queues receive resync; the selecting browser reloads, discarding old view requests and cached backtest selection. A running voice session blocks switching. The current service supplies all history/replay/AI/backtest routes.
+
+`GET /api/chart-indicators` projects finalized, elapsed vendor OHLC into the existing pure SMA reducer. It includes no forming bar and writes no ledger/history. The frontend fetches initially and after bar changes with a150ms debounce, generation/symbol guards and cleanup. Chart lines use these corrected prices; signal/fill markers remain the original ledger’s. Selecting a ledger row shows its original indicator inputs. Following a forming candle displays the latest completed chart values and explicit UTC time. Recorded AI and backtest behavior is unchanged.
+
+ANT/AAPL/BTC historical seeds retain original Yahoo HTTP metadata, receipt time, raw rejected volume and checksums. Their application-generated seed references are not Yahoo trade IDs. All three also produced actual WebSocket observations. Crypto volume stays unknown; no rolling `day_volume` allocation or fractional Bitcoin strategy was invented.

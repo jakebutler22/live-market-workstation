@@ -193,6 +193,13 @@ class YahooProvider:
             for row in rows:
                 row["reported_volume"], row["volume"] = row["volume"], None
                 row["volume_quality"] = reason
+        if self.service.config.symbol == "BTC-USD":
+            # Yahoo crypto counters/volume arrays have not established a traded
+            # BTC-per-minute interpretation. Preserve reports, never fabricate bars.
+            for row in rows:
+                row.setdefault("reported_volume", row["volume"])
+                row["volume"] = None
+                row["volume_quality"] = "Yahoo crypto volume units/interval allocation unverified; unavailable"
         return rows[-360:]
 
     async def reconcile(self):

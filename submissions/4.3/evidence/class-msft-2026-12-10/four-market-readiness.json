@@ -1,0 +1,112 @@
+{
+  "checked_utc": "2026-12-10T18:42:40.863922+00:00",
+  "source": {
+    "symbol": "MSFT",
+    "interval": 60,
+    "source": "Yahoo Finance",
+    "state": "receiving",
+    "upstream_state": "receiving",
+    "expected_delay_seconds": 0,
+    "data_label": "Nasdaq \u00b7 Yahoo sampled quotes \u00b7 USD",
+    "price_unit": "USD",
+    "volume_unit": "shares",
+    "last_source_ms": 1796928157000,
+    "last_received_ms": 1796928160114,
+    "last_event_id": 3739,
+    "event_count": 3739,
+    "quote_count": 3174,
+    "duplicate_count": 753,
+    "error": null,
+    "volume_status": "Yahoo minute-volume sum exceeds session volume; interval volume unavailable",
+    "processing_ms": 10.253,
+    "database": "configured SQLite database"
+  },
+  "ai_bot": {
+    "enabled": false,
+    "mode": "recorded",
+    "state": "paused",
+    "error": null,
+    "run_id": "ai-recorded-73c87d4b9596404c",
+    "position": 75,
+    "total": 221,
+    "dataset_id": "yahoo-msft",
+    "calls": 3,
+    "max_decisions": 3
+  },
+  "ai_account": {
+    "cash": "5453.049987792969",
+    "quantity": 10,
+    "cost_basis": "4546.950012207031",
+    "mark": "454.44000244140625",
+    "mark_ms": 1796917500000,
+    "mark_source_ms": 1796917500000,
+    "position_value": "4544.4000244140625",
+    "realized_pnl": "0",
+    "unrealized_pnl": "-2.5499877929685",
+    "equity": "9997.4500122070315",
+    "fees": "1",
+    "currency": "USD",
+    "simulated": true,
+    "quantity_unit": "shares",
+    "average_entry_price": "454.5950012207031",
+    "buying_power": "5453.049987792969",
+    "mark_source": "Recorded final bar \u00b7 assumed close availability",
+    "mark_event_id": "recorded:1796917440:close",
+    "mark_available_ms": 1796917500000
+  },
+  "chart_sma": {
+    "time": 1796928000,
+    "fast_exact": "443.58364868164062",
+    "slow_exact": "444.45565948486328",
+    "eligible": true,
+    "fast": 443.5836486816406,
+    "slow": 444.4556594848633,
+    "close": 443.19500732421875,
+    "close_exact": "443.19500732421875",
+    "event": null,
+    "side": "below",
+    "confirmed": true
+  },
+  "chart_sma_basis": "Chart SMA uses finalized Yahoo closes; original quote-based paper decisions remain unchanged.",
+  "same_msft_ai_backtest_snapshot": "fbf66403353aeab96f3271c5d45479ffb128f73b1df7c3e7c7b48d6f15cb4f2b",
+  "four_instruments": [
+    {
+      "symbol": "MSFT",
+      "persisted_actual_Yahoo_quotes": 3174,
+      "last_source_ms": 1796928157000,
+      "bars": 253
+    },
+    {
+      "symbol": "ANT",
+      "persisted_actual_Yahoo_quotes": 12,
+      "last_source_ms": 1796927929000,
+      "bars": 249
+    },
+    {
+      "symbol": "AAPL",
+      "persisted_actual_Yahoo_quotes": 429,
+      "last_source_ms": 1796927930000,
+      "bars": 249
+    },
+    {
+      "symbol": "BTC-USD",
+      "persisted_actual_Yahoo_quotes": 1,
+      "last_source_ms": 1796927910000,
+      "bars": 361
+    }
+  ],
+  "primary_listing_source": "https://www.anthropic.com/news/ipo-close?format=full",
+  "human_audio_tested_today": false,
+  "verification": {
+    "backend": "133 tests +75 subtests passed in2.04s; one existing Starlette deprecation warning",
+    "browser": "5 offline real-browser tests passed in10.2s",
+    "build": "25modules,324.00kB JS/108.41kB gzip,137ms",
+    "live_ui_sma_observed": {
+      "fast": 443.8006,
+      "slow": 444.5299,
+      "asof_utc": "2026-12-10 18:39:00",
+      "label": "Chart SMA \u00b7 finalized Yahoo closes \u00b7 Last completed candle"
+    },
+    "limits": "No human microphone or audible reply checked today. BTC volume units unverified and unavailable."
+  }
+}

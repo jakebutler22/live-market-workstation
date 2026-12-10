@@ -25,3 +25,9 @@ Verification:131 backend tests + 75 subtests, 5 offline browser tests, productio
 Real Gemini audio setup `voice-af6f3543f15b4971` acknowledged MSFT context, but **human microphone and audible reply were not tested today** because the user was unavailable. The older submitted video still lacks recorded headphone output; that report remains NOT READY for its specific recording gap. No new video, grade guarantee or Canvas submission is claimed.
 
 Use `docs/live-class-presentation.md` for short class steps. New supporting proof is in `submissions/4.3/evidence/class-msft-2026-12-10/`. Next: present the prepared paused MSFT example and personally check microphone/speakers if available. No additional upload is required for this live presentation.
+
+## Final pre-class update: four instruments and visible SMA
+
+Ticker dropdown now offers MSFT/ANT/AAPL/BTC-USD; Microsoft is selected. The app is running at 5173/8000. Switching uses isolated workspaces with one active upstream source; returning preserves the prepared MSFT run. All four have actual persisted Yahoo quotes. New historical seeds are explicitly HTTP observations, not streaming proof. BTC volume is unknown and whole-unit affordability remains enforced.
+
+Live SMA numbers now come from finalized stored Yahoo candles, with an explicit completed-time label; forming bars remain excluded. Ledger inspection preserves original quote-based values. Verified133 backend tests + 75 subtests, final build and targeted isolation/hand-calculated SMA tests. Browser suite final result is recorded in the accompanying evidence. This change does not alter frozen submission reports or claim a new human audio test. User presents imminently: avoid further source switches, model calls or server restarts. Leave Microsoft and its paused 75/221 AI account intact.

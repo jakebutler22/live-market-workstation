@@ -1,11 +1,12 @@
 import asyncio
 import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 import anyio
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect, HTTPException, Response
 from pydantic import BaseModel, Field
 from typing import Literal
-from .config import Config
+from .config import Config, INSTRUMENTS
 from .service import Service
 from .replay import Replay
 from .trading import batch_indicators
@@ -20,6 +21,10 @@ class EmptyRequest(BaseModel):
 class BotRequest(EmptyRequest):
     enabled: bool = Field(strict=True)
     mode: Literal["live","recorded"] = "live"
+
+
+class InstrumentRequest(EmptyRequest):
+    symbol: Literal["MSFT", "ANT", "AAPL", "BTC-USD"]
 
 
 class ViewRequest(EmptyRequest):
@@ -37,7 +42,7 @@ class VisionRequest(ViewRequest):
 
 
 class BacktestRequest(BaseModel):
-    dataset_id: Literal["yahoo-4-1", "worked-eight", "yahoo-msft"] | None = None
+    dataset_id: Literal["yahoo-4-1", "worked-eight", "yahoo-msft", "yahoo-ant", "yahoo-aapl", "yahoo-btc-usd"] | None = None
     fast: int | None = Field(None, ge=1, le=199, strict=True)
     slow: int | None = Field(None, ge=2, le=200, strict=True)
     start_ms: int | None = Field(None, ge=0, strict=True)
@@ -58,14 +63,48 @@ def create_app(config=None, start_provider=None, ai_provider=None):
     @asynccontextmanager
     async def lifespan(app):
         app.state.service = Service(config,ai_provider)
+        app.state.services = {config.symbol: app.state.service}
+        app.state.instrument_lock = asyncio.Lock()
         if start_provider:
             await app.state.service.start()
         yield
-        await app.state.service.close()
+        for service in app.state.services.values():
+            await service.close()
 
     app = FastAPI(title="Live Market Workstation · Assignments 4.1 / 4.2", lifespan=lifespan)
 
     register_audio(app)
+
+    @app.post("/api/instrument")
+    async def select_instrument(request: InstrumentRequest):
+        # One active source, bounded cached workspaces. Accounts/databases and
+        # recordings remain separate; switching never relabels another symbol.
+        async with app.state.instrument_lock:
+            old = app.state.service
+            if request.symbol == old.config.symbol:
+                return old.status()
+            if getattr(old.ai, "voice_active", False):
+                raise HTTPException(409, "Stop the voice session before changing instruments")
+            target = app.state.services.get(request.symbol)
+            if target is None:
+                path = Path(config.db_path).parent / f"{request.symbol.lower()}-presentation.sqlite3"
+                target = Service(Config(symbol=request.symbol, db_path=str(path)), ai_provider)
+                app.state.services[request.symbol] = target
+            await old.ai.close()  # Cancel pending model/execution work, retain checkpoint.
+            await old.provider.stop()
+            await old.set_feed("paused", "Workspace switched to another instrument")
+            if old.ticker:
+                old.ticker.cancel()
+                await asyncio.gather(old.ticker, return_exceptions=True)
+                old.ticker = None
+            app.state.service = target
+            for queue in tuple(old.clients):
+                if queue.full():
+                    queue.get_nowait()
+                queue.put_nowait({"type": "resync"})
+            if start_provider:
+                await target.start()
+            return target.status()
 
     @app.get("/api/ai/status")
     async def ai_status():
@@ -110,6 +149,20 @@ def create_app(config=None, start_provider=None, ai_provider=None):
     async def strategy():
         return app.state.service.trading.overview()
 
+    @app.get("/api/chart-indicators")
+    async def chart_indicators():
+        # Read-only corrected chart history. Capture outages do not erase known
+        # finalized vendor prices; issued quote-based decisions remain frozen.
+        service = app.state.service
+        engine = service.store.engine
+        bars = [{**event["payload"], "time": bucket // 1000, "end_ms": bucket + 60000,
+                 "elapsed": True, "eligible": True, "source_event_id": event["id"]}
+                for bucket, event in sorted(engine.bars.items())
+                if event["payload"].get("finalized") and bucket + 60000 <= engine.clock_ms][-600:]
+        return {"symbol": service.config.symbol, "points": batch_indicators(bars, 5, 20),
+                "config": {"fast": 5, "slow": 20},
+                "basis": "Chart SMA uses finalized Yahoo closes; original quote-based paper decisions remain unchanged."}
+
     @app.post("/api/backtests")
     async def backtest(request: BacktestRequest):
         try:
@@ -143,7 +196,7 @@ def create_app(config=None, start_provider=None, ai_provider=None):
 
     @app.get("/api/history")
     async def history(limit:int=Query(360,ge=1,le=600)):
-        return {"symbol":config.symbol,"interval":60,"candles":app.state.service.store.history(limit)}
+        return {"symbol":app.state.service.config.symbol,"interval":60,"candles":app.state.service.store.history(limit)}
 
     @app.get("/api/observations")
     async def observations(limit:int=Query(20,ge=1,le=100)):
@@ -152,7 +205,7 @@ def create_app(config=None, start_provider=None, ai_provider=None):
     @app.get("/api/replay")
     async def replay_info():
         events = app.state.service.store.events()
-        return Replay(events,config.symbol,app.state.service.status()).meta()
+        return Replay(events,app.state.service.config.symbol,app.state.service.status()).meta()
 
     @app.post("/api/feed/pause")
     async def pause():
@@ -226,7 +279,7 @@ def create_app(config=None, start_provider=None, ai_provider=None):
         # Freeze this recording at connection; later live writes cannot leak into it.
         recording = app.state.service.store.events()
         try:
-            await Replay(recording,config.symbol,app.state.service.status()).serve(ws)
+            await Replay(recording,app.state.service.config.symbol,app.state.service.status()).serve(ws)
         except (WebSocketDisconnect,RuntimeError,ValueError):
             pass
 

@@ -1,0 +1,94 @@
+{
+  "checked_utc": "2026-12-10T18:22:42.587898+00:00",
+  "commit": "70acddd3d372ee5aade2c4c14203134dff03256c",
+  "checkout": "<project>/.cache/msft-clean-70acddd",
+  "clone_command": "git clone --no-hardlinks --quiet . .cache/msft-clean-70acddd; git checkout --quiet 70acddd3d372ee5aade2c4c14203134dff03256c",
+  "fresh_python_environment": "<project>/.cache/msft-clean-70acddd/.venv",
+  "fresh_node_modules": "<project>/.cache/msft-clean-70acddd/frontend/node_modules",
+  "install_commands": [
+    "python3 -m venv .venv",
+    ".venv/bin/python -m pip install -r requirements.lock",
+    "npm --prefix frontend ci"
+  ],
+  "python_install_passed": true,
+  "node_install_passed": true,
+  "node_audit": "0 vulnerabilities",
+  "versions": {
+    "python": "3.14.7",
+    "node": "24.12.0",
+    "npm": "11.6.2",
+    "fastapi": "0.162.2",
+    "uvicorn": "0.54.0",
+    "yfinance": "1.8.0",
+    "pytest": "9.2.0"
+  },
+  "database_initialization": "New MSFT SQLite initialized in clone; events=0. Canonical databases untouched.",
+  "backend_tests": "...................................................................................................................................           [100%]\n=============================== warnings summary ===============================\n.venv/lib/python3.14/site-packages/fastapi/testclient.py:1\n  <project>/.cache/msft-clean-70acddd/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n131 passed, 1 warning, 75 subtests passed in 2.26s\n",
+  "build": "\n> live-market-workstation@0.1.0 build\n> vite build\n\nvite v8.3.7 building client environment for production...\ntransforming...\n\u2713 25 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.47 kB \u2502 gzip:   0.30 kB\ndist/assets/index-Cb3TnizB.css   30.96 kB \u2502 gzip:   6.40 kB\ndist/assets/index-BMZZk4Db.js   321.18 kB \u2502 gzip: 107.40 kB\n\n\u2713 built in 194ms\n",
+  "browser_tests": "\n> live-market-workstation@0.1.0 test:e2e\n> PLAYWRIGHT_BROWSERS_PATH=../.cache/ms-playwright playwright test\n\n[WebServer] (node:80492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n\nRunning 5 tests using 1 worker\n\n(node:80493) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n  \u2713  1 e2e/assistant.spec.js:14:1 \u203a TEST MOCK: checked recorded decision reaches a later fill; grounded chat and actual chart PNG persist without changing the SMA account (5.1s)\n  \u2713  2 e2e/assistant.spec.js:154:1 \u203a TEST MOCK: denied microphone and unavailable audio provider release real browser resources from a synthetic input (561ms)\n  \u2713  3 e2e/assistant.spec.js:205:1 \u203a TEST MOCK: a delayed old-view response cannot replace a new draft; 125% CSS content zoom preserves keyboard controls at 1280\u00d7800 (2.4s)\n  \u2713  4 e2e/workstation.spec.js:3:1 \u203a supplied accounting fixture: real HTTP round trip, indicators, signal to later fill, and durable isolation (648ms)\n  \u2713  5 e2e/workstation.spec.js:37:1 \u203a genuine recorded history, laptop keyboard focus, and preserved 4.1 replay (553ms)\n\n  5 passed (10.6s)\n",
+  "browser_binary": "Reused existing approved project Chromium through .cache/ms-playwright symlink; clean checkout has fresh @playwright/test install and disposable real backend/frontend browser servers on8123/5174. No synthetic microphone input is claimed as human proof.",
+  "clean_start": {
+    "capture_disabled": true,
+    "credentials_not_configured": true,
+    "owned_port": 8002,
+    "health": {
+      "ok": true,
+      "sqlite": "ready",
+      "upstream": "connecting"
+    },
+    "history": {
+      "symbol": "MSFT",
+      "interval": 60,
+      "candles": []
+    },
+    "dataset_symbols": [
+      "MSFT"
+    ],
+    "backtest": {
+      "symbol": "MSFT",
+      "id": "bt-8600518011aab69874d5",
+      "snapshot_sha256": "fbf66403353aeab96f3271c5d45479ffb128f73b1df7c3e7c7b48d6f15cb4f2b",
+      "account": {
+        "cash": "5517.275024414063",
+        "quantity": 10,
+        "cost_basis": "4454.2000732421875",
+        "mark": "444.5150146484375",
+        "mark_ms": 1796926260000,
+        "mark_source_ms": 1796926260000,
+        "position_value": "4445.150146484375",
+        "realized_pnl": "-28.5249023437495",
+        "unrealized_pnl": "-9.0499267578125",
+        "equity": "9962.425170898438",
+        "fees": "9",
+        "currency": "USD",
+        "simulated": true
+      },
+      "summary": {
+        "starting_equity": "10000",
+        "ending_equity": "9962.425170898438",
+        "total_pnl": "-37.574829101562",
+        "return_pct": "-0.37574829101562",
+        "orders": 9,
+        "fills": 9,
+        "round_trips": 4,
+        "open_position": 10,
+        "signals": 9,
+        "fees": "9",
+        "eligible_bars": 221,
+        "warmup_remaining": 0,
+        "finished": true
+      }
+    },
+    "ai_provider_available": false,
+    "passed": true,
+    "owned_backend_stopped": true
+  },
+  "live_model_calls": 0,
+  "yahoo_calls": 0,
+  "main_8000_5173_untouched": true,
+  "limits": [
+    "Clean-checkout checks deliberately disable upstream Yahoo and credentials; actual live-provider proof is separate.",
+    "Human microphone and audible native reply were not tested.",
+    "Playwright changes its tracked test evidence screenshot only inside this disposable checkout; root evidence is untouched."
+  ]
+}

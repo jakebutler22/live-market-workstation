@@ -17,7 +17,7 @@ if __name__ == "__main__":
             store.append("bar", {"start_ms":bar["time"]*1000, **{k:bar[k] for k in ("open","high","low","close","volume")}, "finalized":True},bar["end_ms"])
         store.close()
         provider = BrowserProvider()
-        app = create_app(Config(db_path=path), start_provider=False, ai_provider=provider)
+        app = create_app(Config(symbol="BHP.AX", db_path=path), start_provider=False, ai_provider=provider)
         @app.get("/_test/provider-requests")
         async def fixture_requests():
             return {"mode":"TEST MOCK", "requests":provider.requests}

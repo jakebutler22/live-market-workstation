@@ -10,7 +10,7 @@ const slow = computed(() => config.value.slow ?? config.value.slow_window ?? 20)
 const paper = computed(() => props.mode !== 'replay')
 const ai = computed(() => props.mode === 'ai')
 const basis = computed(() => ai.value ? props.result?.execution === 'next_quote' ? 'Only checked model decisions can order. Execution waits for a new accepted quote after approval.' : 'Only checked model decisions can order. Execution waits for the next recorded bar open.' : props.mode === 'live' ? 'Forming candles are excluded. Signals confirm on the close of a sampled quote candle.' : props.mode === 'replay' ? 'Follow recorded candles and indicators. Replay places no orders and leaves the paper account unchanged.' : 'Signals use completed bars. Orders fill at a later bar’s open; any final position remains marked, not sold.')
-const currency = computed(() => props.result?.dataset?.currency || (account.value.currency && account.value.currency !== 'quote currency' ? account.value.currency : 'AUD'))
+const currency = computed(() => props.result?.dataset?.currency || (account.value.currency && account.value.currency !== 'quote currency' ? account.value.currency : 'USD'))
 function number(value, precision = 2) { return value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision }) }
 function signed(value) { return value == null ? '—' : `${Number(value) > 0 ? '+' : ''}${number(value)}` }
 function tone(value) { return Number(value) > 0 ? 'positive' : Number(value) < 0 ? 'negative' : 'neutral' }

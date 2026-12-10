@@ -10,7 +10,7 @@ from decimal import Decimal
 from pydantic import ValidationError
 from .ai_provider import GeminiProvider, ProviderError
 from .ai_state import Run, Proposal, chart_image, fingerprint
-from .trading import dataset
+from .config import instrument_metadata
 
 
 def now_ms():
@@ -39,6 +39,7 @@ class AIWorkstation:
         self.state, self.error = "stopped", None
         self.task = None
         self.recording_task = None
+        self.recorded_data = None
         self.call_times = []
         self.created_ms = self.clock()
         identifier = f"ai-live:{service.config.symbol}:v1"
@@ -63,9 +64,46 @@ class AIWorkstation:
                 if record.get("final_action") in ("EVALUATING","BUY_PENDING","SELL_PENDING"):
                     record.update(final_action="SKIPPED",validation={"status":"SKIPPED","reason":"Process restarted; explicit enable required"})
                     self._write_decision(record)
+            self._restore_presentation_recording()
 
     def _save_run(self, run):
-        self.db.execute("INSERT OR REPLACE INTO ai_runs VALUES(?,?,?)",(run.id,run.mode,json.dumps(run.snapshot(),allow_nan=False)))
+        snapshot = run.snapshot()
+        if run.mode == "recorded" and self.recorded_data:
+            snapshot["recording_sha256"] = self.recorded_data["snapshot_sha256"]
+        self.db.execute("INSERT OR REPLACE INTO ai_runs VALUES(?,?,?)",(run.id,run.mode,json.dumps(snapshot,allow_nan=False)))
+
+    def _restore_presentation_recording(self):
+        """Restore a verified presentation checkpoint for viewing, never execution."""
+        if not self._presentation_symbol():
+            return
+        recording = self.service.trading.recording()
+        rows = self.db.execute("""SELECT snapshot FROM ai_runs WHERE mode='recorded'
+            ORDER BY json_extract(snapshot,'$.created_ms') DESC,rowid DESC""").fetchall()
+        fields = ("source_event_id", "time", "end_ms", "open", "high", "low", "close", "volume")
+        for row in rows:
+            saved = json.loads(row[0])
+            position = saved.get("position", 0)
+            if saved.get("symbol") != recording["symbol"] or not 0 < position <= len(recording["bars"]):
+                continue
+            if saved.get("recording_sha256", recording["snapshot_sha256"]) != recording["snapshot_sha256"]:
+                continue
+            # Older checkpoints predate an explicit snapshot hash. Verify every
+            # retained bar against its exact position in the selected snapshot.
+            expected = recording["bars"][max(0, position-600):position]
+            captured = saved.get("bars", [])
+            if len(captured) != len(expected) or any(
+                    any(left.get(key) != right.get(key) for key in fields)
+                    for left, right in zip(captured, expected)):
+                continue
+            restored = Run.restore(saved)
+            restored.engine.cancel_pending("restart_requires_explicit_enable")
+            self.recorded_data, self.run, self.state = recording, restored, "paused"
+            self.calls = self.db.execute("""SELECT COUNT(*) FROM ai_decisions WHERE run_id=?
+                AND json_extract(payload,'$.provider_called')=1""", (restored.id,)).fetchone()[0]
+            self._save_run(restored)
+            self._event("restored", {"recording_sha256": recording["snapshot_sha256"],
+                                     "position": restored.position, "automation_enabled": False})
+            return
 
     def _event(self, kind, payload, run_id=None):
         self.db.execute("INSERT INTO ai_events(run_id,kind,created_ms,payload) VALUES(?,?,?,?)",
@@ -92,13 +130,46 @@ class AIWorkstation:
         self.db.execute("UPDATE ai_decisions SET payload=? WHERE id=?",(json.dumps(value,allow_nan=False),value["id"]))
 
     def decisions(self, run_id=None):
-        rows = self.db.execute("SELECT payload FROM ai_decisions"+(" WHERE run_id=?" if run_id is not None else "")+" ORDER BY created_ms DESC,rowid DESC LIMIT 30", (run_id,) if run_id is not None else ()).fetchall()
+        clauses, values = [], []
+        if run_id is not None:
+            clauses.append("run_id=?")
+            values.append(run_id)
+        symbol = self._presentation_symbol()
+        if symbol:
+            clauses.append("json_extract(payload,'$.context.symbol')=?")
+            values.append(symbol)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = self.db.execute("SELECT payload FROM ai_decisions"+where+" ORDER BY created_ms DESC,rowid DESC LIMIT 30", values).fetchall()
         return [json.loads(row[0]) for row in rows]
+
+    def _presentation_symbol(self):
+        # Preserve the submitted legacy workspace, while a configured single-
+        # instrument presentation hides archived foreign records without deleting them.
+        return self.service.config.symbol if getattr(self.service.config,"recorded_dataset_id","yahoo-4-1") != "yahoo-4-1" else None
+
+    def _chat_rows(self, limit=40):
+        symbol = self._presentation_symbol()
+        where = ""
+        values = []
+        if symbol:
+            where = """ WHERE EXISTS (SELECT 1 FROM ai_events e WHERE e.kind='chat_completed'
+                AND json_extract(e.payload,'$.context.context_id')=c.context_id
+                AND json_extract(e.payload,'$.context.symbol')=?)"""
+            values.append(symbol)
+        values.append(limit)
+        return self.db.execute("SELECT c.role,c.content,c.context_id,c.created_ms FROM ai_chat c"+where+
+                               " ORDER BY c.id DESC LIMIT ?", values).fetchall()
+
+    def _vision_row(self):
+        symbol = self._presentation_symbol()
+        where = " WHERE json_extract(payload,'$.symbol')=?" if symbol else ""
+        return self.db.execute("SELECT payload FROM ai_analyses"+where+" ORDER BY created_ms DESC,rowid DESC LIMIT 1",
+                               (symbol,) if symbol else ()).fetchone()
 
     def _account(self, run=None):
         run = run or self.run
         result = run.engine.result()
-        result["account"]["currency"] = "AUD" if run.symbol == "BHP.AX" else "quote currency"
+        result["account"]["currency"] = instrument_metadata(run.symbol)["currency"]
         buys = [fill for fill in result["fills"] if fill["side"] == "BUY"]
         result["account"]["average_entry_price"] = buys[-1]["price"] if buys and result["account"]["quantity"] else None
         result["account"]["buying_power"] = result["account"]["cash"]
@@ -137,7 +208,7 @@ class AIWorkstation:
         context = {"mode":mode,"run_id":result.get("id",run.id),"symbol":historical["symbol"] if historical else run.symbol,
             "account_scope":"Saved deterministic SMA backtest; this historical run does not use model decisions." if historical else "Separate AI-guided SIMULATED account: confirmed SMA signals require model approval and backend checks. The original automatic SMA paper ledger runs independently and is never changed by this account.",
             "interval_seconds":60,"source":("SYNTHETIC fixture" if historical["dataset"].get("synthetic") else historical["dataset"].get("source","Yahoo Finance")) if historical else "Yahoo Finance",
-            "snapshot_sha256":historical["dataset"].get("snapshot_sha256") if historical else None,
+            "snapshot_sha256":historical["dataset"].get("snapshot_sha256") if historical else self.recorded_data.get("snapshot_sha256") if mode == "recorded" and self.recorded_data else None,
             "source_ms":source_ms,"received_ms":received_ms,
             "last_observed_price":run.forming["close"] if mode == "live" and run.forming else bars[-1]["close"] if bars else None,
             "source_event_id":(bars[-1].get("source_event_id") if bars else None) if historical else run.last_event_id,"candle_key":point["time"] if point else None,
@@ -164,11 +235,12 @@ class AIWorkstation:
         candles = list(self.run.bars[-600:])
         if self.run.mode == "live" and self.run.forming:
             candles.append(dict(self.run.forming,elapsed=False))
-        latest_vision = self.db.execute("SELECT payload FROM ai_analyses ORDER BY created_ms DESC,rowid DESC LIMIT 1").fetchone()
-        chats = self.db.execute("SELECT role,content,context_id,created_ms FROM ai_chat ORDER BY id DESC LIMIT 40").fetchall()
+        latest_vision = self._vision_row()
+        chats = self._chat_rows()
         return {"provider":self.provider.status(),"bot":{"enabled":self.enabled,"mode":self.run.mode,"state":self.state,
                 "error":self.error,"run_id":self.run.id,"position":self.run.position,
-                "total":len(dataset("yahoo-4-1")["bars"]) if self.run.mode == "recorded" else None,
+                "total":len((self.recorded_data or self.service.trading.recording())["bars"]) if self.run.mode == "recorded" else None,
+                "dataset_id":self.recorded_data["id"] if self.run.mode == "recorded" and self.recorded_data else None,
                 "calls":self.calls,"max_decisions":3},"account":result,"decisions":self.decisions(),
                 "chart":{"candles":candles,**{k:result[k] for k in ("points","signals","fills","config")}},
                 "context":self.context(),"chat":[dict(row) for row in reversed(chats)],
@@ -238,7 +310,8 @@ class AIWorkstation:
                     self.state, self.error = "unavailable", self.provider.status()["message"]
                 else:
                     if mode == "recorded":
-                        self.run = Run("ai-recorded-"+uuid.uuid4().hex[:16],"recorded",dataset("yahoo-4-1")["symbol"],self.clock())
+                        self.recorded_data = self.service.trading.recording()
+                        self.run = Run("ai-recorded-"+uuid.uuid4().hex[:16],"recorded",self.recorded_data["symbol"],self.clock())
                     else:
                         self.run = self.live
                     self.enabled,self.calls,self.state,self.error = True,0,"watching",None
@@ -251,7 +324,7 @@ class AIWorkstation:
         return self.status()
 
     async def recorded(self, generation):
-        bars = dataset("yahoo-4-1")["bars"]
+        bars = (self.recorded_data or self.service.trading.recording())["bars"]
         try:
             for bar in bars:
                 if not self.enabled or generation != self.generation:
@@ -443,8 +516,8 @@ class AIWorkstation:
 
     async def chat(self, message, view_mode="live", run_id=None):
         context = self.context(view_mode,run_id)
-        rows = self.db.execute("SELECT role,content FROM ai_chat ORDER BY id DESC LIMIT 10").fetchall()
-        messages = [dict(row) for row in reversed(rows)] + [{"role":"user","content":message}]
+        rows = self._chat_rows(10)
+        messages = [{key:row[key] for key in ("role","content")} for row in reversed(rows)] + [{"role":"user","content":message}]
         self._budget()
         response = await self.provider.generate(context,purpose="chat",messages=messages)
         async with self.service.lock:
@@ -452,7 +525,8 @@ class AIWorkstation:
                 for role,content in [("user",message),("assistant",response["text"])]:
                     self.db.execute("INSERT INTO ai_chat(created_ms,role,content,context_id) VALUES(?,?,?,?)",
                                     (self.clock(),role,content,context["context_id"]))
-                self.db.execute("DELETE FROM ai_chat WHERE id NOT IN (SELECT id FROM ai_chat ORDER BY id DESC LIMIT 40)")
+                if not self._presentation_symbol():
+                    self.db.execute("DELETE FROM ai_chat WHERE id NOT IN (SELECT id FROM ai_chat ORDER BY id DESC LIMIT 40)")
                 self._event("chat_completed",{"context":context,"provider":response["provider"],"model":response["model"],
                     "provider_request_id":response.get("request_id"),"usage":response.get("usage"),
                     "provider_mode":getattr(self.provider,"mode","live")},run_id=context["run_id"])
@@ -462,7 +536,12 @@ class AIWorkstation:
     async def clear_chat(self):
         async with self.service.lock:
             with self.db:
-                self.db.execute("DELETE FROM ai_chat")
+                symbol = self._presentation_symbol()
+                if symbol:
+                    self.db.execute("""DELETE FROM ai_chat WHERE context_id IN (SELECT json_extract(payload,'$.context.context_id')
+                        FROM ai_events WHERE kind='chat_completed' AND json_extract(payload,'$.context.symbol')=?)""", (symbol,))
+                else:
+                    self.db.execute("DELETE FROM ai_chat")
         return self.status()
 
     async def vision(self, image, view_mode="live", run_id=None, captured_ms=None):

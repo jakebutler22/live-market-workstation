@@ -1,6 +1,6 @@
 # Live Market Workstation — Assignments 4.1, 4.2 and 4.3
 
-A local Vue / FastAPI / SQLite terminal for Yahoo Finance market observations, one-minute candlesticks with corresponding vendor interval volume, durable capture and isolated replay. Default **BHP.AX**: equity prices in **AUD**, volume in **shares**, **20-minute ASX quote delay**. LIVE means an actual upstream subscription, not zero-delay exchange data. Assignment 4.2 extends the same terminal with confirmed SMA crossovers, an explicitly simulated account and historical backtesting; verification is recorded separately.
+A local Vue / FastAPI / SQLite terminal for Yahoo Finance market observations, one-minute candlesticks with corresponding vendor interval volume, durable capture and isolated replay. The current class workstation uses **MSFT** throughout: equity prices and simulated accounts in **USD**, volume in **shares**. Live capture, recorded AI and backtest share the same MSFT instrument and capture; recorded modes use an explicitly frozen earlier portion of that session. LIVE means an actual upstream subscription, not zero-delay exchange data. Assignment 4.2 extends the same terminal with confirmed SMA crossovers, an explicitly simulated account and historical backtesting; verification is recorded separately.
 
 Public repository: [jakebutler22/live-market-workstation](https://github.com/jakebutler22/live-market-workstation). Frozen **4.1** tested implementation: [a176567c9ff06ac131d08f142269e8a7d5b2bd0e](https://github.com/jakebutler22/live-market-workstation/commit/a176567c9ff06ac131d08f142269e8a7d5b2bd0e); later documentation-only commits retain that implementation identifier. [Download/open the 55-second demonstration MP4](https://raw.githubusercontent.com/jakebutler22/live-market-workstation/a176567c9ff06ac131d08f142269e8a7d5b2bd0e/evidence/demo-4-1.mp4). Repository, commit and video access were verified anonymously; [publication evidence](evidence/publication-access.json). The submitted [4.1 Canvas report](https://github.com/jakebutler22/live-market-workstation/blob/codex/assignment-4-1/report.md), root `report.md`, original `evidence/` and 4.1 video are preserved. The preserved **4.2 Canvas file is [submissions/4.2/report.md](submissions/4.2/report.md)**; upload it with filename `report.md`. The final report identifies the tested implementation, actual hosted checks and accessible demonstration.
 
@@ -35,15 +35,19 @@ Backend [health](http://127.0.0.1:8000/api/health) and [status](http://127.0.0.1
 npm --prefix frontend run dev -- --port 5173 --strictPort
 ```
 
-SQLite is automatically initialized at `data/market.sqlite3` on first startup; `.venv/bin/python -m scripts.init_db` also initializes it explicitly. The database, WAL files and environment are ignored by Git and retained across restarts. Do not delete captured observations. Disposable tests use temporary databases, never this file.
+SQLite is automatically initialized at `data/msft-presentation.sqlite3` on first startup; `.venv/bin/python -m scripts.init_db` also initializes it explicitly. The database, WAL files and environment are ignored by Git and retained across restarts. Do not delete captured observations. Disposable tests use temporary databases, never this file.
 
-`SYMBOL` and `DATABASE_PATH` are optional exported environment variables; see `.env.example`. The application does not implicitly read `.env`. Symbol is fixed for a process/session to avoid cross-symbol races; stop the backend, change the environment, then restart. Example:
+`SYMBOL`, `DATABASE_PATH` and `RECORDED_DATASET` are optional exported environment variables; see `.env.example`. The application does not implicitly read `.env` for market configuration. The current defaults are MSFT, `data/msft-presentation.sqlite3` and `yahoo-msft`. Symbol is fixed for a process/session. The archived BHP capture remains at `data/market.sqlite3`; do not point MSFT at it or delete it.
 
-```sh
-SYMBOL=AAPL .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+### One MSFT class workstation
 
-Only BHP.AX is the intended verified submission instrument. Other Yahoo symbols require checking exchange delays, units, streaming availability and volume semantics; a valid ticker string does not guarantee support. Candle interval is fixed at 60 seconds.
+Use `.venv/bin/python -m scripts.start` and open **http://127.0.0.1:5173/** (backend **8000**). `scripts.start_live_presentation` is a compatibility alias for that same launcher, not a second application. Only one capture process should run.
+
+The current dataset selector offers one genuine MSFT snapshot: [fixtures/historical/msft-presentation.json](fixtures/historical/msft-presentation.json). Recorded AI and backtest pin the same checksum and bars from this application's MSFT SQLite capture. Live capture can continue beyond that frozen cutoff; recorded mode clearly identifies the original recording time. Old BHP runs remain stored for earlier submissions but are hidden from the current MSFT controls, conversation and decision history. They are not relabeled MSFT.
+
+Validated Yahoo minute aggregates supply volume when available, including genuine zero. A snapshot whose minute volumes exceed its session total retains prices and original reported values, but its interval volumes become unknown with a quality reason. For MSFT only, a monotonic `day_volume` change between two distinct observed source times **inside the same minute** can supply a clearly labeled partial volume lower bound. It never carries a baseline across minutes or sums daily counters. For Yahoo’s rounded seconds, the first timestamp’s maximum counter and last timestamp’s minimum counter exclude ambiguous within-second increments. Decreasing or overlapping ranges across source times remain unknown. This is sampled Yahoo data, not exchange-complete OHLCV. See [class run sheet](docs/live-class-presentation.md).
+
+Browser tests use port 5174 independently of the main application. The submitted 4.1/4.2 reports, old recordings and original evidence remain unchanged.
 
 ## Live capture and replay
 
@@ -51,7 +55,7 @@ The backend owns one yfinance `AsyncWebSocket` session independently of browser 
 
 **REPLAY → Start** rebuilds candles from a frozen copy of recorded events, original receipt/source times, recorded clock ticks and revisions. Pause/resume/restart operate only this browser's replay. Live capture continues independently; replay never inserts canonical observations. Reconnect to replay to include newly captured records. Empty recordings and end-of-recording have explicit states.
 
-Candles use UTC half-open intervals `[start, end)`. Stream OHLC describes sampled quote observations, not every exchange trade. Elapsed intervals can still have incomplete capture. Missing volume displays unavailable; it never becomes a fabricated zero. Raw cumulative stream fields are deliberately unused for volume. Yahoo one-minute aggregates reconcile OHLC of finalized historical minutes and provide corresponding interval volume; the newest vendor minute stays provisional. Polling adds up to 30 seconds plus provider delay. See [design/data/schema notes](docs/design-pipeline.md) and [provider evidence](docs/provider-research.md).
+Candles use UTC half-open intervals `[start, end)`. Stream OHLC describes sampled quote observations, not every exchange trade. Elapsed intervals can still have incomplete capture. Missing volume displays unavailable; it never becomes a fabricated zero. Cumulative stream totals are never summed as minute volume; the bounded MSFT partial-counter fallback is described above. Yahoo one-minute aggregates reconcile OHLC of finalized historical minutes and provide corresponding interval volume; the newest vendor minute stays provisional. Polling adds up to 30 seconds plus provider delay. See [design/data/schema notes](docs/design-pipeline.md) and [provider evidence](docs/provider-research.md).
 
 ## Preserved 4.1 verification
 
@@ -65,7 +69,7 @@ Observed at the frozen 4.1 implementation: **29 tests and 14 subtests passed**, 
 
 ## Limits
 
-Yahoo is an unofficial third-party source with availability, coverage and delay limits. No claim of exchange-complete trade capture or zero network latency is made. BHP.AX may be inactive outside ASX sessions. The ASX published delay is shown separately from measured source age; silence beyond 45 seconds triggers reconnect regardless of the expected exchange delay. Retained history remains useful during failure, and replay works offline from Yahoo.
+Yahoo is an unofficial third-party source with availability, coverage and delay limits. No claim of exchange-complete trade capture or zero network latency is made. MSFT quotes may be inactive outside its trading session; silence beyond 45 seconds triggers reconnect. The archived BHP submission separately labels its verified 20-minute ASX delay. Retained history remains useful during failure, and replay works offline from Yahoo.
 
 See the [current Canvas report](https://github.com/jakebutler22/live-market-workstation/blob/codex/assignment-4-1/report.md) for the submitted implementation, direct video and supporting evidence links. No Canvas submission, repository visibility changes or public deployment are performed.
 

@@ -79,7 +79,7 @@ def test_paper_restart_and_backtests_do_not_mutate_capture_or_paper(tmp_path):
 
 
 def test_real_http_routes_bounds_and_recorded_run(tmp_path):
-    with TestClient(create_app(Config(db_path=str(tmp_path/'api.sqlite3')),start_provider=False)) as client:
+    with TestClient(create_app(Config(symbol='BHP.AX', db_path=str(tmp_path/'api.sqlite3')),start_provider=False)) as client:
         initial=client.get('/api/strategy').json()
         assert initial['paper']['account']['cash']=='10000'
         result=client.post('/api/backtests',json={'dataset_id':'yahoo-4-1'}).json()

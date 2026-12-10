@@ -37,7 +37,7 @@ class VisionRequest(ViewRequest):
 
 
 class BacktestRequest(BaseModel):
-    dataset_id: Literal["yahoo-4-1", "worked-eight"] = "yahoo-4-1"
+    dataset_id: Literal["yahoo-4-1", "worked-eight", "yahoo-msft"] | None = None
     fast: int | None = Field(None, ge=1, le=199, strict=True)
     slow: int | None = Field(None, ge=2, le=200, strict=True)
     start_ms: int | None = Field(None, ge=0, strict=True)

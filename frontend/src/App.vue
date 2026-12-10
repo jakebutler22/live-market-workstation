@@ -27,7 +27,7 @@ const liveIndicators = shallowRef(null)
 const replayIndicators = shallowRef(null)
 const historicalResult = shallowRef(null)
 const datasets = shallowRef([])
-const selectedDataset = ref('yahoo-4-1')
+const selectedDataset = ref('yahoo-msft')
 const backtestBusy = ref(false)
 const recordsTab = ref('strategy')
 const assistantOpen = ref(false)
@@ -46,6 +46,7 @@ const fastWindow = computed(() => strategyConfig.value.fast ?? strategyConfig.va
 const slowWindow = computed(() => strategyConfig.value.slow ?? strategyConfig.value.slow_window ?? 20)
 const historicalDataset = computed(() => historicalResult.value?.dataset)
 const displaySymbol = computed(() => mode.value === 'ai' ? aiState.value?.context?.symbol || aiState.value?.account?.symbol || status.value.symbol : mode.value === 'historical' ? historicalDataset.value?.symbol || 'HISTORICAL' : status.value.symbol)
+const displayPriceUnit = computed(() => mode.value === 'historical' ? historicalDataset.value?.currency : mode.value === 'ai' ? visibleResult.value?.account?.currency : status.value.price_unit)
 
 const latest = computed(() => candles.value.at(-1))
 const inspected = computed(() => candles.value.find(c => c.time === (selectedTime.value ?? hoveredTime.value)) ?? latest.value)
@@ -69,7 +70,8 @@ const feedState = computed(() => {
 })
 const stateClass = computed(() => mode.value !== 'live' ? 'replay' : feedState.value === 'receiving' ? 'receiving' : 'warning')
 const captureLabel = computed(() => inspected.value ? inspected.value.partial || inspected.value.gap ? 'Partial coverage' : 'Observed coverage' : 'No observations')
-const volumeLabel = computed(() => inspected.value?.volume == null ? 'Unavailable for selected interval' : `${inspected.value.volume_source || 'Yahoo 1m reconciliation'}${mode.value === 'historical' ? '' : ' · may lag'}`)
+const volumeCoverage = computed(() => inspected.value?.volume_partial ? 'OBSERVED COUNTER CHANGE · PARTIAL' : inspected.value?.volume == null && inspected.value?.volume_quality ? 'UNAVAILABLE · QUALITY FLAG' : mode.value === 'historical' || mode.value === 'ai' && aiState.value?.bot?.mode === 'recorded' ? 'RECORDED INTERVAL VOLUME' : 'RECONCILED · MAY LAG')
+const volumeLabel = computed(() => inspected.value?.volume == null ? inspected.value?.volume_quality || 'Unavailable for selected interval' : `${inspected.value.volume_source || 'Yahoo 1m reconciliation'}${mode.value === 'historical' ? '' : ' · may lag'}`)
 const replayPlaying = computed(() => replay.value.state === 'playing' || replay.value.state === 'running')
 const replayPaused = computed(() => replay.value.state === 'paused')
 const livePrice = computed(() => latest.value?.close)
@@ -183,7 +185,7 @@ async function loadStrategy() {
   } catch (problem) { error.value = problem.message }
 }
 function historicalBars(result) {
-  return (result.bars || []).map(bar => ({ ...bar, end_ms: bar.end_ms ?? (bar.time + 60) * 1000, elapsed: true, partial: false, revision: bar.revision ?? 1, price_source: bar.price_source || (result.dataset?.synthetic ? 'Synthetic worked fixture' : 'Recorded Yahoo history'), volume_source: bar.volume_source || (result.dataset?.synthetic ? 'Synthetic fixture' : 'Recorded Yahoo interval volume') }))
+  return (result.bars || []).map(bar => ({ ...bar, end_ms: bar.end_ms ?? (bar.time + 60) * 1000, elapsed: true, partial: Boolean(bar.partial), revision: bar.revision ?? 1, price_source: bar.price_source || (result.dataset?.synthetic ? 'Synthetic worked fixture' : 'Recorded Yahoo history'), volume_source: bar.volume_source || (result.dataset?.synthetic ? 'Synthetic fixture' : 'Recorded Yahoo interval volume') }))
 }
 function showHistorical() {
   const result = historicalResult.value
@@ -362,8 +364,8 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
     <main id="main" class="workspace">
       <section class="chart-panel panel" aria-labelledby="chart-title">
         <div class="panel-heading chart-heading">
-          <div><h1 id="chart-title">{{ displaySymbol }} <span>/ {{ mode === 'ai' ? 'AI-guided simulation' : mode === 'historical' ? 'Historical simulation' : mode === 'replay' ? 'Recorded market' : 'Market overview' }}</span></h1><p>{{ mode === 'ai' ? aiState?.bot?.mode === 'live' ? 'Live Yahoo observations · checked AI decisions' : 'Recorded Yahoo session · checked AI decisions' : mode === 'historical' ? historicalDataset?.synthetic ? 'Synthetic worked example · not market data' : 'Recorded Yahoo candles · historical simulation' : 'Sampled quote candles · Yahoo 1-minute volume' }} <span v-if="['live', 'replay'].includes(mode) && status.expected_delay_seconds" class="delay-label">{{ Math.round(status.expected_delay_seconds / 60) }} min delayed</span></p></div>
-          <div class="headline-price mono" :class="direction(latest)">{{ number(livePrice) }}<small>{{ mode === 'historical' ? 'Last dataset close' : 'Last observed price' }}{{ mode === 'historical' ? historicalDataset?.currency ? ` / ${historicalDataset.currency}` : '' : status.price_unit ? ` / ${status.price_unit}` : '' }}</small></div>
+          <div><h1 id="chart-title">{{ displaySymbol }} <span>/ {{ mode === 'ai' ? 'AI-guided simulation' : mode === 'historical' ? 'Historical simulation' : mode === 'replay' ? 'Recorded market' : 'Market overview' }}</span></h1><p>{{ mode === 'ai' ? aiState?.bot?.mode === 'live' ? 'Live Yahoo observations · checked AI decisions' : 'Recorded Yahoo session · checked AI decisions' : mode === 'historical' ? historicalDataset?.synthetic ? 'Synthetic worked example · not market data' : 'Recorded Yahoo candles · historical simulation' : 'Sampled Yahoo candles · volume coverage labeled below' }} <span v-if="['live', 'replay'].includes(mode) && status.expected_delay_seconds" class="delay-label">{{ Math.round(status.expected_delay_seconds / 60) }} min delayed</span></p></div>
+          <div class="headline-price mono" :class="direction(latest)">{{ number(livePrice) }}<small>{{ mode === 'historical' ? 'Last dataset close' : 'Last observed price' }}{{ displayPriceUnit ? ` / ${displayPriceUnit}` : '' }}</small></div>
           <button class="quiet-button fit-button" @click="chart?.fit()" aria-label="Fit all displayed candles">Fit chart</button>
         </div>
         <div class="ohlcv-strip" aria-label="Selected candle values">
@@ -372,14 +374,14 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
           <div><span>H</span><strong class="mono">{{ number(inspected?.high) }}</strong></div>
           <div><span>L</span><strong class="mono">{{ number(inspected?.low) }}</strong></div>
           <div><span>C</span><strong class="mono" :class="direction(inspected)">{{ number(inspected?.close) }}</strong></div>
-          <div><span>VOL</span><strong class="mono">{{ number(inspected?.volume, 0) }}</strong></div>
+          <div><span>VOL</span><strong class="mono">{{ number(inspected?.volume, 0) }}</strong><span v-if="inspected?.volume_partial">PARTIAL</span></div>
           <div class="candle-change mono" :class="direction(inspected)">{{ delta == null ? '—' : `${delta > 0 ? '+' : ''}${number(delta)}` }}</div>
         </div>
         <div class="strategy-chart-strip"><span><i class="line-key fast-line"></i>SMA {{ fastWindow }} <strong class="mono">{{ number(inspectedPoint?.fast, 4) }}</strong></span><span><i class="line-key slow-line"></i>SMA {{ slowWindow }} <strong class="mono">{{ number(inspectedPoint?.slow, 4) }}</strong></span><span class="marker-key positive">↑ UP</span><span class="marker-key negative">↓ DOWN</span><span class="marker-key fill-key">■ Simulated fill</span><span class="strategy-input-label">{{ mode === 'ai' ? 'AI proposal → backend checks → simulated fill' : mode === 'live' ? 'Original quote inputs' : mode === 'replay' ? 'Replay indicators · no trades' : 'Historical · later-bar fills' }}</span></div>
         <div class="chart-stage">
           <MarketChart ref="chart" @inspect="hoveredTime = $event" @performance="metrics = $event" />
           <div v-if="!candles.length" class="chart-empty"><span class="empty-reticle" aria-hidden="true">＋</span><strong>{{ mode === 'ai' ? 'Your AI session starts here' : mode === 'historical' ? backtestBusy ? 'Running historical simulation' : 'Choose a recorded dataset' : mode === 'replay' ? 'Your recording, in sequence' : 'Waiting for market observations' }}</strong><p>{{ mode === 'ai' ? 'Start the AI bot with live observations or a recorded Yahoo session. Its account remains separate from the SMA paper ledger.' : mode === 'historical' ? 'Run a backtest to inspect indicators, signals and later simulated fills.' : mode === 'replay' ? 'Start replay to rebuild candles from saved events.' : 'The chart will populate when Yahoo observations or reconciled history arrive.' }}</p><span>{{ mode === 'ai' ? aiState?.provider?.available ? 'The bot is off until you start it.' : 'AI provider unavailable · no model output is being simulated.' : mode === 'historical' ? 'Historical results never change the live paper account.' : mode === 'replay' ? `${replay.total || 0} recorded events available` : 'No synthetic prices or volume are displayed.' }}</span></div>
-          <span class="volume-pane-label">VOLUME{{ status.volume_unit ? ` / ${status.volume_unit.toUpperCase()}` : '' }} <span>{{ mode === 'ai' && aiState?.bot?.mode === 'recorded' ? 'RECORDED INTERVAL VOLUME' : mode === 'historical' ? historicalDataset?.synthetic ? 'SYNTHETIC FIXTURE' : 'RECORDED INTERVAL VOLUME' : 'RECONCILED · MAY LAG' }}</span></span>
+          <span class="volume-pane-label">VOLUME{{ status.volume_unit ? ` / ${status.volume_unit.toUpperCase()}` : '' }} <span>{{ historicalDataset?.synthetic && mode === 'historical' ? 'SYNTHETIC FIXTURE' : volumeCoverage }}</span></span>
         </div>
         <div class="chart-caption"><span><span class="legend-swatch up"></span>Close &gt; open <span class="legend-swatch down"></span>Close &lt; open <span class="legend-swatch neutral-swatch"></span>Equal</span><span>Unavailable volume has no bar <span class="dot-separator">·</span> <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a></span></div>
         <section class="candle-records" aria-labelledby="candles-title">

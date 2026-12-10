@@ -4,13 +4,14 @@ from .store import Store
 from .provider import YahooProvider, now_ms
 from .trading import Trading
 from .ai import AIWorkstation
+from .config import instrument_metadata
 
 
 class Service:
     def __init__(self, config, ai_provider=None):
         self.config = config
         self.store = Store(config.db_path, config.symbol)
-        self.trading = Trading(self.store)
+        self.trading = Trading(self.store, config.recorded_dataset_id)
         self.state = "connecting"
         self.error = None
         self.volume_error = None
@@ -25,14 +26,15 @@ class Service:
         latest_row = self.store.db.execute("SELECT * FROM events WHERE symbol=? AND kind='quote' ORDER BY id DESC LIMIT 1", (self.config.symbol,)).fetchone()
         latest = self.store.decode(latest_row) if latest_row else None
         quote_count, latest_source = self.store.db.execute("SELECT COUNT(*),MAX(source_ms) FROM events WHERE symbol=? AND kind='quote'", (self.config.symbol,)).fetchone()
-        delay = 1200 if self.config.symbol == "BHP.AX" else 0
+        instrument = instrument_metadata(self.config.symbol)
+        delay = instrument["expected_delay_seconds"]
         state = self.state
         if state == "receiving" and latest_source and now_ms()-latest_source > (self.config.stale_seconds+delay)*1000:
             state = "stale"
         return {"symbol": self.config.symbol, "interval":60, "source":"Yahoo Finance",
                 "state":state, "upstream_state":self.state,
-                "expected_delay_seconds":delay, "data_label":"ASX · 20 min delayed · AUD" if delay else "Yahoo source · verify exchange delay",
-                "price_unit":"AUD" if delay else "quote units", "volume_unit":"shares" if self.config.symbol in ("BHP.AX","AAPL") else "vendor units",
+                "expected_delay_seconds":delay, "data_label":instrument["data_label"],
+                "price_unit":instrument["price_unit"], "volume_unit":instrument["volume_unit"],
                 "last_source_ms": latest_source, "last_received_ms":latest["received_ms"] if latest else None,
                 "last_event_id":latest["id"] if latest else None,
                 "event_count":self.store.count(), "quote_count":quote_count,

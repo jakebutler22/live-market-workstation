@@ -39,10 +39,30 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.symbol = symbol
-        self.engine = CandleEngine()
         self.duplicates = 0
+        self._rebuild_engine()
+
+    def _rebuild_engine(self):
+        self.engine = CandleEngine()
         for event in self.events():
             self.engine.apply(event)
+        # A newer reducer may derive different semantics from the same immutable
+        # events. Append a materialization version, never rewrite capture history
+        # or invent a new provider receipt. Align counters even when unchanged.
+        latest = {row["start_ms"]: row for row in self.db.execute(
+            "SELECT * FROM latest_candles WHERE symbol=?", (self.symbol,))}
+        def semantic(candle):
+            return {key:value for key,value in candle.items() if key not in ("revision", "last_event_id")}
+        with self.db:
+            for bucket, candle in sorted(self.engine.candles.items()):
+                previous = latest.get(bucket)
+                if previous and semantic(json.loads(previous["candle"])) == semantic(candle):
+                    candle["revision"] = previous["revision"]
+                    candle["last_event_id"] = previous["event_id"]
+                    continue
+                candle["revision"] = (previous["revision"] if previous else 0) + 1
+                self.db.execute("INSERT INTO candle_versions VALUES(?,?,?,?,?)",
+                    (self.symbol, bucket, candle["revision"], candle["last_event_id"], json.dumps(candle)))
 
     @staticmethod
     def decode(row):
@@ -117,9 +137,7 @@ class Store:
         except Exception:
             # SQLite rolled back. Restore the reducer from durable events so a
             # subsequent successful publish can never include unsaved state.
-            self.engine = CandleEngine()
-            for saved_event in self.events():
-                self.engine.apply(saved_event)
+            self._rebuild_engine()
             raise
         return event, changes
 

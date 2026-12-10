@@ -1,0 +1,15 @@
+{
+  "kind": "REAL native provider connection/setup only; no human audio",
+  "human_microphone_tested": false,
+  "audible_reply_tested": false,
+  "setup": {
+    "type": "audio_status",
+    "state": "connected",
+    "setupComplete": {},
+    "provider": "Google Gemini",
+    "model": "gemini-3.8-live",
+    "context_id": "ctx-2731810a8f66ee023b72d5317781c0eb",
+    "session_id": "voice-af6f3543f15b4971",
+    "max_seconds": 60
+  }
+}

@@ -8,6 +8,10 @@ Preserve the SMA(5)/SMA(20), crossover, long-only **SIMULATED** account, causal 
 
 ## Responsibilities
 
+For the live class, one MSFT/USD workstation runs on frontend **5173** / backend **8000**, with `data/msft-presentation.sqlite3`. `scripts.start_live_presentation` is a compatibility alias for `scripts.start`, not a parallel instance. Preserve the archived BHP `data/market.sqlite3`, all prior reports/captures and old AI rows; do not relabel or delete them. The current selector, recorded AI and backtest use one genuine frozen MSFT snapshot, `fixtures/historical/msft-presentation.json`, pinned through `Trading.recording()`. Current MSFT controls and assistant history must not expose archived BHP results. Currency follows the actual instrument. Browser tests use their own port5174 and disposable databases.
+
+Validated vendor interval volume takes precedence, including zero. Reject inconsistent vendor volume without discarding prices or its original reported value. MSFT may use a labeled partial counter change within one minute: at least two distinct source times, monotonic integer cumulative values, no cross-minute baseline. Group rounded source seconds: use maximum first-group counter and minimum last-group counter, excluding uncertain within-second increments. Reset, invalid or overlapping ranges across source times remain unknown. Preserve baseline/endpoint event/time provenance; never call partial volume exchange-complete.
+
 - `backend/provider.py`: Yahoo communication, finite retry/watchdog, minute reconciliation; one application-owned upstream session.
 - `backend/market.py`: validated normalized market rules and pure replayable candle reduction.
 - `backend/store.py`: immutable accepted observations, dedup/revision policy, transactional SQLite event/candle versions.

@@ -216,8 +216,9 @@ class Run:
         self.engine.close_bar(bar, event_id=self.last_event_id)
         self.mark(bar["close"],self.source_ms,{"id":self.last_event_id,"received_ms":self.received_ms},
                   "Recorded final bar · assumed close availability")
-        self.bars.append(dict(bar, elapsed=True, partial=False, revision=1,
-                              price_source="Recorded final Yahoo bars",volume_source="Recorded Yahoo interval volume"))
+        self.bars.append(dict(bar, elapsed=True, partial=bool(bar.get("partial", False)), revision=1,
+                              price_source=bar.get("price_source", "Recorded final Yahoo bars"),
+                              volume_source=bar.get("volume_source", "Recorded Yahoo interval volume")))
         self.bars = self.bars[-600:]
         self.position += 1
         return self.engine.signals[-1] if len(self.engine.signals) > before else None

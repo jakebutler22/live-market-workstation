@@ -6,6 +6,7 @@ import urllib.request
 import urllib.parse
 import os
 import ssl
+import math
 from pathlib import Path
 
 
@@ -46,6 +47,16 @@ class FiniteSocket:
 
 def now_ms():
     return time.time_ns() // 1_000_000
+
+
+def volume_number(value):
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) and number >= 0 else None
 
 
 class YahooProvider:
@@ -152,10 +163,11 @@ class YahooProvider:
         timestamps = result.get("timestamp", [])
         quote = result["indicators"]["quote"][0]
         rows = []
-        last_bucket = max((int(t)//60*60 for t in timestamps), default=0)
+        last_trade = result.get("meta", {}).get("regularMarketTime")
         for index, stamp in enumerate(timestamps):
-            # Yahoo sometimes appends a separate, non-aligned last-trade entry.
-            if int(stamp) % 60:
+            # The appended last-trade point is not a one-minute aggregate,
+            # including when that trade happens exactly on a minute boundary.
+            if int(stamp) % 60 or (index == len(timestamps)-1 and stamp == last_trade):
                 continue
             values = {key: quote.get(key, [None]*len(timestamps))[index]
                       for key in ("open","high","low","close","volume")}
@@ -164,8 +176,23 @@ class YahooProvider:
             # The latest returned minute is provisional even if wall time passed
             # (delayed exchanges). It becomes finalized only after a later bucket.
             rows.append({"start_ms": int(stamp)*1000, **values,
-                         "finalized": int(stamp) < last_bucket,
                          "vendor_source_ms": result.get("meta",{}).get("regularMarketTime",0)*1000})
+        last_bucket = max((row["start_ms"] for row in rows), default=0)
+        for row in rows:
+            row["finalized"] = row["start_ms"] < last_bucket
+        # A one-day snapshot's minute volumes cannot exceed its own positive
+        # session counter. Yahoo can mix a cumulative total into this array.
+        # Retain price observations and the rejected volume values, never turn
+        # an inconsistent counter into invented interval volume or zero.
+        session_volume = volume_number(result.get("meta", {}).get("regularMarketVolume"))
+        minute_total = sum(value for row in rows if (value := volume_number(row["volume"])) is not None)
+        if session_volume is not None and session_volume > 0 and minute_total > session_volume:
+            # Stable quality state avoids false per-candle revisions merely
+            # because the session counter changed on the next poll.
+            reason = "Yahoo minute-volume sum exceeds session volume; interval volume unavailable"
+            for row in rows:
+                row["reported_volume"], row["volume"] = row["volume"], None
+                row["volume_quality"] = reason
         return rows[-360:]
 
     async def reconcile(self):
@@ -174,12 +201,14 @@ class YahooProvider:
             try:
                 rows = await asyncio.wait_for(asyncio.to_thread(self.fetch_bars), 20)
                 received = now_ms()
-                # Initial seed is bounded; later requests reconcile the last five
-                # vendor bars, preserving revisions in availability order.
-                for bar in (rows if first else rows[-5:]):
+                quality_error = next((bar["volume_quality"] for bar in rows if bar.get("volume_quality")), None)
+                # Invalidate the whole bounded snapshot on a quality failure;
+                # a subsequent good snapshot can restore its nullable volumes.
+                reconcile_all = first or quality_error is not None or self.service.volume_error is not None
+                for bar in (rows if reconcile_all else rows[-5:]):
                     await self.service.ingest("bar", bar, received)
                 first = False
-                self.service.volume_error = None if rows else "Yahoo returned no minute aggregates"
+                self.service.volume_error = quality_error or (None if rows else "Yahoo returned no minute aggregates")
                 await self.service.broadcast_status()
             except asyncio.CancelledError:
                 raise

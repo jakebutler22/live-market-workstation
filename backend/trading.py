@@ -1,11 +1,14 @@
 """4.2 adapters: immutable decision inputs, durable paper view, isolated final-bar runs."""
 import hashlib
 import json
+import copy
 from pathlib import Path
 from .strategy import StrategyConfig, StrategyEngine, run_backtest, batch_indicators
+from .config import instrument_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = {"yahoo-4-1": ROOT / "fixtures/historical/bhp-4-1.json",
+            "yahoo-msft": ROOT / "fixtures/historical/msft-presentation.json",
             "worked-eight": ROOT / "fixtures/worked-eight.json"}
 
 
@@ -34,8 +37,12 @@ class Trading:
     cannot fill the new decision. Only a subsequent accepted, non-late quote can.
     Vendor backfill and corrections never rewrite an already issued paper decision.
     """
-    def __init__(self, store):
+    def __init__(self, store, recorded_dataset_id="yahoo-4-1"):
         self.store = store
+        self.recorded_dataset_id = recorded_dataset_id
+        self._recording = dataset(recorded_dataset_id)
+        if recorded_dataset_id != "yahoo-4-1" and self._recording["symbol"] != store.symbol:
+            raise ValueError("Recorded session must match the live presentation symbol")
         store.db.executescript("""
         CREATE TABLE IF NOT EXISTS strategy_runs (
           id TEXT PRIMARY KEY, kind TEXT NOT NULL, snapshot_id TEXT NOT NULL,
@@ -94,7 +101,7 @@ class Trading:
 
     def paper(self):
         result = self.engine.result()
-        result["account"]["currency"] = "AUD" if self.store.symbol == "BHP.AX" else "quote currency"
+        result["account"]["currency"] = instrument_metadata(self.store.symbol)["currency"]
         result["account"].update(self.mark_meta)
         return result | {"id": "paper-v1", "mode": "SIMULATED PAPER",
             "last_event_id": self.cursor, "forming_excluded": True,
@@ -117,13 +124,21 @@ class Trading:
             self.store.db.execute("INSERT OR REPLACE INTO strategy_runs VALUES(?,?,?,?,?)",
                 ("paper-v1", "paper", "original-capture-availability", self.cursor, json.dumps(result)))
 
+    def recording(self):
+        """One pinned snapshot supplies both the AI replay and its backtest."""
+        return copy.deepcopy(self._recording)
+
     def overview(self):
         result = self.paper()
-        return {"paper": result, "datasets": [metadata(dataset(key)) for key in DATASETS],
+        identifiers = ("yahoo-4-1", "worked-eight") if self.recorded_dataset_id == "yahoo-4-1" else (self.recorded_dataset_id,)
+        return {"paper": result, "datasets": [metadata(self.recording() if key == self.recorded_dataset_id else dataset(key)) for key in identifiers],
                 "chart": {k: result[k] for k in ("points", "signals", "fills", "config")}}
 
-    def backtest(self, identifier="yahoo-4-1", fast=None, slow=None, start_ms=None, end_ms=None):
-        data = dataset(identifier)
+    def backtest(self, identifier=None, fast=None, slow=None, start_ms=None, end_ms=None):
+        identifier = identifier or self.recorded_dataset_id
+        if self.recorded_dataset_id != "yahoo-4-1" and identifier != self.recorded_dataset_id:
+            raise ValueError("Use the MSFT session selected for this presentation")
+        data = self.recording() if identifier == self.recorded_dataset_id else dataset(identifier)
         synthetic = data["synthetic"]
         config = StrategyConfig(fast=fast if fast is not None else (2 if synthetic else 5),
             slow=slow if slow is not None else (3 if synthetic else 20),
@@ -146,4 +161,7 @@ class Trading:
 
     def get_run(self, run_id):
         row = self.store.db.execute("SELECT result FROM strategy_runs WHERE id=? AND kind='backtest'", (run_id,)).fetchone()
-        return json.loads(row[0]) if row else None
+        result = json.loads(row[0]) if row else None
+        if result and self.recorded_dataset_id != "yahoo-4-1" and result.get("dataset", {}).get("id") != self.recorded_dataset_id:
+            return None
+        return result

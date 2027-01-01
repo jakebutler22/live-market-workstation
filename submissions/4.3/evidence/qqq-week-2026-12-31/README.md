@@ -9,7 +9,7 @@ Request: [exact follow-up](../../../../prompts/06-qqq-paper-week.md). Operating 
 | [backtest-summary.json](backtest-summary.json) | Genuine saved Yahoo1,681-bar result, configuration/checksum/range, independent Decimal accounting identities, volume-quality counts. |
 | [backtest.jpg](backtest.jpg) | Actual HISTORICAL UI result; live account remains isolated. |
 | [checks.json](checks.json) | Local deterministic/numerical/build results and the genuine initialization failure/fix. |
-| [hosted-actions.json](hosted-actions.json) | Successful push-triggered Linux checks for exact implementation 8d5427f, including five browser tests. |
+| [hosted-actions.json](hosted-actions.json) | Successful push-triggered Linux checks for exact verification revision508e4fb, including five development and five production browser checks; prior application8d5427f run retained. |
 
 The source-to-database observation is an actual **after-hours** quote, not a synthetic regular-session fill. Source availability may expire during quiet/closed periods. A healthy local backend and a running paper supervisor do not mean Yahoo is currently receiving. No QQQ regular-session fill or future week of uptime has been observed yet.
 

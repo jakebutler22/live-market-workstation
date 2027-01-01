@@ -1,10 +1,34 @@
 {
   "repository": "jakebutler22/live-market-workstation",
   "event": "push",
-  "head_sha": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
-  "run_id": 53103530647,
-  "run_url": "https://github.com/jakebutler22/live-market-workstation/actions/runs/53103530647",
+  "head_sha": "508e4fb6151bdc6958ef030175ff0d748aebeadf",
+  "run_id": 53168552846,
+  "run_url": "https://github.com/jakebutler22/live-market-workstation/actions/runs/53168552846",
   "status": "completed",
   "conclusion": "success",
-  "checks": "Existing locked-dependency install, backend/numerical/build, Chromium installation and five real-local-app browser checks on GitHub Linux. Offline source/models; not live-provider proof."
+  "browser_profiles": {
+    "default_development": 5,
+    "production_preview": 5
+  },
+  "checks": "Locked install, backend/numerical/build and both existing real-local-app browser profiles passed on GitHub Linux; source/models offline, not live-provider proof.",
+  "previous_application_push": {
+    "repository": "jakebutler22/live-market-workstation",
+    "event": "push",
+    "head_sha": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+    "run_id": 53103530647,
+    "run_url": "https://github.com/jakebutler22/live-market-workstation/actions/runs/53103530647",
+    "status": "completed",
+    "conclusion": "success",
+    "checks": "Existing locked-dependency install, backend/numerical/build, Chromium installation and five real-local-app browser checks on GitHub Linux. Offline source/models; not live-provider proof."
+  },
+  "clean_application_commit": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+  "application_tree_equivalence": {
+    "backend": "6ffcf590398fcf39a2d3e4472940c4535da78a4a",
+    "scripts": "ff86c541fc1db4c4ea872a9f8e27731824cb3922",
+    "frontend/src": "55585aa9bc9e6186c6f89488677dfd061ff16a7b",
+    "fixtures": "5aabb28b2e46c01cda04abf4a8d0857a95002b76",
+    "tests": "1530047c865596c7dae548dfd218dfb781b998e7",
+    "requirements.lock": "c4b24ca929e9070f85a65c6876a8c2e0198ea278",
+    "frontend/package-lock.json": "3f5a2708d3387c1cfa706c4eeb81c3ffdfb0781b"
+  }
 }

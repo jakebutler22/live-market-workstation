@@ -132,3 +132,19 @@ def test_minute_only_partial_counter_is_not_silently_reused_for_five_minute_cand
         assert candle["volume"] is None and "volume_partial" not in candle
     finally:
         store.close()
+
+
+def test_initialization_command_uses_the_configured_interval(tmp_path, monkeypatch):
+    import runpy
+    import backend.config as configuration
+    path = tmp_path / "initialized-qqq.sqlite3"
+    config = configuration.Config(symbol="QQQ", db_path=str(path), interval_seconds=300,
+                                  paper_run_id=None, paper_start_ms=None, paper_end_ms=None)
+    monkeypatch.setattr(configuration, "Config", lambda: config)
+    runpy.run_module("scripts.init_db", run_name="__main__")
+    restored = Store(path, "QQQ", 300)
+    try:
+        assert restored.count() == 0
+        assert restored.db.execute("SELECT interval_seconds FROM market_intervals WHERE symbol='QQQ'").fetchone()[0] == 300
+    finally:
+        restored.close()

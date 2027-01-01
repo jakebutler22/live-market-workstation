@@ -39,4 +39,6 @@ jobs:
         working-directory: frontend
         env:
           PLAYWRIGHT_BROWSERS_PATH: ../.cache/ms-playwright
-        run: npx playwright test
+        run: |
+          npx playwright test
+          E2E_PREVIEW=1 npx playwright test

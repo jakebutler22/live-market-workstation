@@ -1,9 +1,9 @@
 {
   "backend": {
     "command": ".venv/bin/python -m pytest -q",
-    "passed": 151,
+    "passed": 152,
     "subtests_passed": 75,
-    "duration_seconds": 2.33,
+    "duration_seconds": 2.39,
     "warning": "Existing Starlette/httpx TestClient deprecation"
   },
   "independent_reference": {
@@ -34,6 +34,18 @@
     "compileall": true,
     "git_diff_check": true
   },
-  "actual_browser": "QQQ5m LIVE and genuine historical result observed; see running.jpg/backtest.jpg. Separate offline browser regression result pending final diagnostic.",
-  "future_run": "Full-week uptime and regular-session QQQ fills not yet observed."
+  "actual_browser": "Manual production bundle reload showed QQQ5min/actual persisted quote129/current10000flat account; actual Run backtest rendered9955.79equity/-44.21P&L/59fees/10shares. Original LIVE tab connected and left open. New-tab snapshot delay remains a local browser limitation.",
+  "future_run": "Full-week uptime and regular-session QQQ fills not yet observed.",
+  "implementation_commit": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+  "initial_clean_checkout_failure": {
+    "commit": "4cdbdadd9917a823a66226f697d2ee2517a06c94",
+    "failure": "scripts.init_db used Store default60 while QQQConfig required300; subsequent backend rejected interval mismatch. Only disposable clean-checkoutDB affected.",
+    "fix": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758 passes Config.interval_seconds and adds actual initialization/reopen regression."
+  },
+  "local_browser_automation": {
+    "default_development": "Repeated DOMContentLoaded timeouts before assertions",
+    "production_preview": "5 failed at DOMContentLoaded, no application assertions reached",
+    "clean_checkout_default": "35s global timeout before tests;5 did not run",
+    "ports_cleanup": "Disposable8002/8123/5174 free; main supervisor/account untouched"
+  }
 }

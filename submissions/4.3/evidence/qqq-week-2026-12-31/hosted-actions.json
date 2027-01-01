@@ -1,0 +1,10 @@
+{
+  "repository": "jakebutler22/live-market-workstation",
+  "event": "push",
+  "head_sha": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+  "run_id": 53103530647,
+  "run_url": "https://github.com/jakebutler22/live-market-workstation/actions/runs/53103530647",
+  "status": "completed",
+  "conclusion": "success",
+  "checks": "Existing locked-dependency install, backend/numerical/build, Chromium installation and five real-local-app browser checks on GitHub Linux. Offline source/models; not live-provider proof."
+}

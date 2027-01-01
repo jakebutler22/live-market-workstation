@@ -1,0 +1,260 @@
+{
+  "checked_utc": "2027-01-01T15:40:53.569717+00:00",
+  "commit": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+  "checkout": ".cache/qqq-clean-4cdbdadd",
+  "clone_command": "git clone --no-hardlinks --quiet . .cache/qqq-clean-4cdbdadd; git checkout 4cdbdadd9917a823a66226f697d2ee2517a06c94; git fetch origin; git checkout 8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+  "fresh_python_environment": true,
+  "fresh_node_modules": true,
+  "install_commands": [
+    "python3 -m venv .venv",
+    ".venv/bin/python -m pip install -r requirements.lock",
+    "npm --prefix frontend ci"
+  ],
+  "installs_passed": true,
+  "lockfiles_unchanged_after_fix": true,
+  "lockfile_hashes": {
+    "requirements.lock": "deee7674af55cec406fe730ad0507146021828d4d19210eae0e166e145de66dc",
+    "frontend/package-lock.json": "5afc0cc9a34fa6f0c0b4b27ba215d7bd5350e1bef51f24059715d092445c5e83"
+  },
+  "versions": {
+    "python": "3.14.7",
+    "node": "24.12.0",
+    "npm": "11.6.2"
+  },
+  "node_audit": "0 vulnerabilities",
+  "initial_failure": {
+    "commit": "4cdbdadd9917a823a66226f697d2ee2517a06c94",
+    "command": "QQQ/300/PAPER_ONLY scripts.init_db, then actual uvicorn backend startup",
+    "observed": "scripts.init_db omitted configured interval and saved interval60; five-minute Service refused to open the isolated database",
+    "startup_log": "INFO:     Started server process [96456]\nINFO:     Waiting for application startup.\nERROR:    Traceback (most recent call last):\n  File \"<project>/.cache/qqq-clean-4cdbdadd/.venv/lib/python3.14/site-packages/starlette/routing.py\", line 661, in lifespan\n    async with self.lifespan_context(app) as maybe_state:\n               ~~~~~~~~~~~~~~~~~~~~~^^^^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py\", line 214, in __aenter__\n    return await anext(self.gen)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"<project>/.cache/qqq-clean-4cdbdadd/backend/main.py\", line 67, in lifespan\n    app.state.service = Service(config,ai_provider)\n                        ~~~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"<project>/.cache/qqq-clean-4cdbdadd/backend/service.py\", line 13, in __init__\n    self.store = Store(config.db_path, config.symbol, getattr(config, \"interval_seconds\", 60))\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<project>/.cache/qqq-clean-4cdbdadd/backend/store.py\", line 50, in __init__\n    raise ValueError(\"Database already belongs to a different candle interval; use an isolated database\")\nValueError: Database already belongs to a different candle interval; use an isolated database\n\nERROR:    Application startup failed. Exiting.\n",
+    "disposable_failed_database_preserved": ".cache/qqq-clean-4cdbdadd/data/clean-qqq.sqlite3",
+    "fix": "8d5427fe passes config.interval_seconds to Store and adds actual init-command/reopen regression"
+  },
+  "backend_tests": "............................................................................................................................................. [ 92%]\n...........                                                              [100%]\n=============================== warnings summary ===============================\n.venv/lib/python3.14/site-packages/fastapi/testclient.py:1\n  <project>/.cache/qqq-clean-4cdbdadd/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n152 passed, 1 warning, 75 subtests passed in 2.38s\n",
+  "numerical_check": "{\n  \"passed\": true,\n  \"reference_cases\": 3,\n  \"maximum_absolute_difference\": 1.4210854715202004e-14,\n  \"prefixes\": 14,\n  \"worked_final\": {\n    \"cash\": \"990\",\n    \"equity\": \"990\",\n    \"quantity\": 0,\n    \"realized_pnl\": \"-10\",\n    \"unrealized_pnl\": \"0\",\n    \"fees\": \"2\"\n  },\n  \"evidence\": \".cache/numerical-verification-fixed.json\"\n}\n",
+  "numerical_scope": "Independent existing one-minute strategy/accounting/causality fixtures; QQQ five-minute-specific behavior is covered separately by backend tests and clean actual backend/backtest identity checks.",
+  "build": "\n> live-market-workstation@0.1.0 build\n> vite build\n\nvite v8.3.7 building client environment for production...\ntransforming...\n\u2713 25 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.47 kB \u2502 gzip:   0.30 kB\ndist/assets/index-CBaju6MD.css   31.31 kB \u2502 gzip:   6.46 kB\ndist/assets/index-Dp8ZbtwY.js   325.35 kB \u2502 gzip: 108.83 kB\n\n\u2713 built in 118ms\n",
+  "start_backtest_restart": {
+    "commit": "8d5427fe6f0d6ec3929b31e5b39a8804a2276758",
+    "capture_disabled": true,
+    "no_credentials_copied": true,
+    "owned_port": 8002,
+    "database_init": "SQLite initialized: <project>/.cache/qqq-clean-4cdbdadd/data/clean-qqq-fixed.sqlite3; symbol=QQQ; events=0",
+    "config": {
+      "SYMBOL": "QQQ",
+      "INTERVAL_SECONDS": "300",
+      "PAPER_ONLY": "1",
+      "PAPER_REGULAR_ONLY": "1",
+      "PAPER_RUN_ID": "clean-qqq-8d5427f",
+      "PAPER_START_MS": "1798758872732",
+      "PAPER_END_MS": "1799363672732"
+    },
+    "starts": [
+      {
+        "health": {
+          "ok": true,
+          "sqlite": "ready",
+          "upstream": "connecting"
+        },
+        "new_database": true
+      },
+      {
+        "health": {
+          "ok": true,
+          "sqlite": "ready",
+          "upstream": "connecting"
+        },
+        "same_database": true,
+        "completed_account_restored": true
+      }
+    ],
+    "status": {
+      "symbol": "QQQ",
+      "interval": 300,
+      "source": "Yahoo Finance",
+      "state": "connecting",
+      "upstream_state": "connecting",
+      "expected_delay_seconds": 0,
+      "data_label": "Nasdaq \u00b7 Yahoo sampled quotes \u00b7 USD",
+      "price_unit": "USD",
+      "volume_unit": "shares",
+      "last_source_ms": null,
+      "last_received_ms": null,
+      "last_event_id": null,
+      "event_count": 0,
+      "quote_count": 0,
+      "duplicate_count": 0,
+      "error": null,
+      "volume_status": "Yahoo 5m reconciliation \u00b7 up to 30s polling lag; vendor delay additional",
+      "processing_ms": null,
+      "database": "configured SQLite database",
+      "capture_running": false,
+      "paper_run": {
+        "id": "clean-qqq-8d5427f",
+        "symbol": "QQQ",
+        "interval_seconds": 300,
+        "start_ms": 1798758872732,
+        "end_ms": 1799363672732,
+        "enabled": true,
+        "state": "waiting_regular_session",
+        "capture_running": false,
+        "regular_session_only": true,
+        "execution": "SIMULATED PAPER"
+      }
+    },
+    "history": {
+      "symbol": "QQQ",
+      "interval": 300,
+      "candles": []
+    },
+    "dataset_symbols": [
+      "QQQ"
+    ],
+    "ai_provider": {
+      "available": false,
+      "provider": "Disabled for unattended paper trading",
+      "message": "The scheduled QQQ run uses the deterministic SMA strategy; model calls are disabled.",
+      "text_model": null,
+      "live_model": null,
+      "mode": "disabled"
+    },
+    "paper_initial": {
+      "cash": "10000",
+      "quantity": 0,
+      "cost_basis": "0",
+      "mark": null,
+      "mark_ms": null,
+      "mark_source_ms": null,
+      "position_value": "0",
+      "realized_pnl": "0",
+      "unrealized_pnl": "0",
+      "equity": "10000",
+      "fees": "0",
+      "currency": "USD",
+      "simulated": true,
+      "quantity_unit": "shares",
+      "mark_source": "No observed mark",
+      "mark_event_id": null,
+      "mark_available_ms": null
+    },
+    "backtest": {
+      "id": "bt-878e6cb8b37770b2c23c",
+      "symbol": "QQQ",
+      "interval": 300,
+      "snapshot_sha256": "743f43d3092ab7b6f279536f5688ecffb00ddb04049a02b8214164f3acb02089",
+      "account": {
+        "cash": "3357.136474609377",
+        "quantity": 10,
+        "cost_basis": "6746.2001953125",
+        "mark": "659.864990234375",
+        "mark_ms": 1798742400000,
+        "mark_source_ms": 1798742400000,
+        "position_value": "6598.64990234375",
+        "realized_pnl": "103.336669921877",
+        "unrealized_pnl": "-147.55029296875",
+        "equity": "9955.786376953127",
+        "fees": "59",
+        "currency": "USD",
+        "simulated": true,
+        "quantity_unit": "shares"
+      },
+      "summary": {
+        "starting_equity": "10000",
+        "ending_equity": "9955.786376953127",
+        "total_pnl": "-44.213623046873",
+        "return_pct": "-0.44213623046873",
+        "orders": 69,
+        "fills": 59,
+        "round_trips": 29,
+        "open_position": 10,
+        "signals": 69,
+        "fees": "59",
+        "eligible_bars": 1681,
+        "warmup_remaining": 0,
+        "finished": true
+      }
+    },
+    "independent_decimal_equity_identity": true,
+    "independent_decimal_pnl_identity": true,
+    "backtest_did_not_mutate_paper": true,
+    "paper_only_chat_status": 503,
+    "instrument_switch_status": 409,
+    "finish_saved": {
+      "id": "clean-qqq-8d5427f",
+      "symbol": "QQQ",
+      "interval_seconds": 300,
+      "start_ms": 1798758872732,
+      "end_ms": 1799363672732,
+      "enabled": false,
+      "state": "completed",
+      "capture_running": false,
+      "regular_session_only": true,
+      "execution": "SIMULATED PAPER",
+      "server_now_ms": 1798812461310,
+      "account": {
+        "cash": "10000",
+        "quantity": 0,
+        "cost_basis": "0",
+        "mark": null,
+        "mark_ms": null,
+        "mark_source_ms": null,
+        "position_value": "0",
+        "realized_pnl": "0",
+        "unrealized_pnl": "0",
+        "equity": "10000",
+        "fees": "0",
+        "currency": "USD",
+        "simulated": true,
+        "quantity_unit": "shares",
+        "mark_source": "No observed mark",
+        "mark_event_id": null,
+        "mark_available_ms": null
+      },
+      "summary": {
+        "starting_equity": "10000",
+        "ending_equity": "10000",
+        "total_pnl": "0",
+        "return_pct": "0",
+        "orders": 0,
+        "fills": 0,
+        "round_trips": 0,
+        "open_position": 0,
+        "signals": 0,
+        "fees": "0",
+        "eligible_bars": 0,
+        "warmup_remaining": 20,
+        "finished": true
+      },
+      "strategy_run_id": "paper-5m-v1",
+      "real_money": false
+    },
+    "passed": true,
+    "owned_backend_stopped": true
+  },
+  "browser": {
+    "state": "blocked_local_runtime",
+    "command": "npm --prefix frontend run test:e2e -- --global-timeout=35000",
+    "ports": [
+      8123,
+      5174
+    ],
+    "bounded_global_timeout_seconds": 35,
+    "binary": "Existing approved Chromium runtime reused via project cache symlink; test package/dependencies freshly installed in clone.",
+    "exit_code": 1,
+    "result": "Global timeout: 5 tests did not run; no test pass claimed",
+    "log": "\n> live-market-workstation@0.1.0 test:e2e\n> PLAYWRIGHT_BROWSERS_PATH=../.cache/ms-playwright playwright test --global-timeout=35000\n\n[WebServer] (node:98444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n\nRunning 5 tests using 1 worker\n\n(node:98445) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\nTimed out waiting 35s for the test suite to run\nTimed out waiting 35s for the teardown for test suite to run\n\n  5 did not run\n"
+  },
+  "provider_calls": 0,
+  "model_calls": 0,
+  "main_8000_5173_untouched": true,
+  "owned_test_backend_8002_stopped": true,
+  "limits": [
+    "Clean-checkout startup deliberately disables Yahoo upstream and credentials; real provider evidence is separate.",
+    "A full future week of capture/fills is not claimed.",
+    "Human microphone/audio is not part of paper-only QQQ scope and was not tested.",
+    "Local clean-checkout Playwright launch stalled before DOM readiness; all five tests did not run within the bounded35-second suite window. Hosted CI proof for this exact SHA is separate and must be cited from its actual run."
+  ],
+  "backend_install_start_verified": true,
+  "all_requested_checks_passed": false,
+  "status": "PARTIALLY VERIFIED: clean install/database/backend/tests/numerical/build/start/backtest/restart passed; local browser runner stalled before tests"
+}

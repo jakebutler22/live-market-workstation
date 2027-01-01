@@ -64,3 +64,9 @@ The independent Decimal checks confirm equity = cash + marked holdings and net P
 ## Verification and limits
 
 Synthetic deterministic tests cover five-minute boundaries/OHLCV, duplicates/revisions/late data, restart/replay, immutable authorization, stale and after-hours exclusion, deadline/finish, gaps/cancellation, later-quote fills and safe server ownership. Live Yahoo evidence separately traces an actual after-hours QQQ quote into SQLite and a five-minute candle. Its provider session flag is excluded from execution: the initial live account remains $10,000/zero fills. No future regular-session fill or full week of uptime has yet been observed. [Evidence index](../submissions/4.3/evidence/qqq-week-2026-12-31/README.md).
+
+Implementation: [8d5427fe6f0d6ec3929b31e5b39a8804a2276758](https://github.com/jakebutler22/live-market-workstation/commit/8d5427fe6f0d6ec3929b31e5b39a8804a2276758). A separate clean checkout found and fixed the initialization command's one-minute default; the disposable test database was replaced and canonical captures were untouched. Hosted/clean-checkout receipts are linked in the evidence index after verification.
+
+Manual browser verification also exercised the production bundle's actual Run backtest control and confirmed the result above. The original LIVE tab remains connected and was left open. A newly reconnected local tab was slow to receive its snapshot; local Mac headless tests also stalled before assertions in both serving modes. Hosted Linux browser checks passed separately. No browser pass is invented for those stalled local checks.
+
+To exercise the unattended production frontend with the existing disposable browser harness, use `E2E_PREVIEW=1 npm --prefix frontend run test:e2e`. The default command continues to cover the development server.

@@ -527,13 +527,13 @@ def run_backtest(bars, config=None, symbol="TEST", run_id=None, start_ms=None, e
     return result
 
 
-def batch_indicators(bars, fast=5, slow=20):
+def batch_indicators(bars, fast=5, slow=20, interval_seconds=60):
     """Read-only chart calculation using independent direct-window SMA values.
 
     Equality preserves the last nonzero side; gaps/ineligible bars reset it. This
     exposes no orders/account and is suitable for replay or corrected chart data.
     """
-    config = StrategyConfig(fast=fast, slow=slow)
+    config = StrategyConfig(fast=fast, slow=slow, interval_seconds=interval_seconds)
     bars = list(bars)
     first = {}
     for bar in bars:

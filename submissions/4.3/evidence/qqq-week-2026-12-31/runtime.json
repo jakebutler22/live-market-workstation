@@ -1,0 +1,148 @@
+{
+  "run": {
+    "id": "qqq-5m-20261231T231432Z",
+    "symbol": "QQQ",
+    "interval_seconds": 300,
+    "start_ms": 1798758872732,
+    "end_ms": 1799363672732,
+    "enabled": true,
+    "state": "waiting_regular_session",
+    "capture_running": false,
+    "regular_session_only": true,
+    "execution": "SIMULATED PAPER",
+    "server_now_ms": 1798768327634,
+    "account": {
+      "cash": "10000",
+      "quantity": 0,
+      "cost_basis": "0",
+      "mark": "662.0599975585938",
+      "mark_ms": 1798750500000,
+      "mark_source_ms": 1798750500000,
+      "position_value": "0",
+      "realized_pnl": "0",
+      "unrealized_pnl": "0",
+      "equity": "10000",
+      "fees": "0",
+      "currency": "USD",
+      "simulated": true,
+      "quantity_unit": "shares",
+      "mark_source": "Yahoo finalized 5-minute aggregate \u00b7 interval-end mark",
+      "mark_event_id": 78,
+      "mark_available_ms": 1798758873673
+    },
+    "summary": {
+      "starting_equity": "10000",
+      "ending_equity": "10000",
+      "total_pnl": "0",
+      "return_pct": "0",
+      "orders": 0,
+      "fills": 0,
+      "round_trips": 0,
+      "open_position": 0,
+      "signals": 0,
+      "fees": "0",
+      "eligible_bars": 0,
+      "warmup_remaining": 20,
+      "finished": false
+    },
+    "strategy_run_id": "paper-5m-v1",
+    "real_money": false
+  },
+  "database_relative": "data/qqq-5m-20261231T231432Z.sqlite3",
+  "quote": {
+    "id": 129,
+    "source": "Yahoo Finance",
+    "symbol": "QQQ",
+    "kind": "quote",
+    "source_ms": 1798762923000,
+    "received_ms": 1798762924546,
+    "identity": "83d1999ea4e18741746cece619afbead770384872a89175faddd78bea9538c1b",
+    "fingerprint": "83d1999ea4e18741746cece619afbead770384872a89175faddd78bea9538c1b",
+    "revision": 1,
+    "supersedes_id": null,
+    "payload": {
+      "price": 662.2,
+      "raw": {
+        "change": -0.32000732,
+        "change_percent": -0.048301533,
+        "exchange": "NGM",
+        "id": "QQQ",
+        "market_hours": 2,
+        "price": 662.2,
+        "price_hint": "2",
+        "quote_type": 20,
+        "time": "1798762923000"
+      },
+      "source_ms": 1798762923000
+    }
+  },
+  "candle_version": {
+    "symbol": "QQQ",
+    "start_ms": 1798762800000,
+    "revision": 2,
+    "event_id": 132,
+    "candle": {
+      "time": 1798762800,
+      "end_ms": 1798763100000,
+      "open": 662.2,
+      "high": 662.2,
+      "low": 662.2,
+      "close": 662.2,
+      "volume": null,
+      "volume_source": "unavailable",
+      "volume_event_id": null,
+      "volume_asof_ms": null,
+      "price_source": "sampled Yahoo quotes",
+      "elapsed": true,
+      "partial": true,
+      "capture_midinterval": true,
+      "gap": true,
+      "quote_count": 1,
+      "last_quote_event_id": 129,
+      "revision": 2,
+      "last_event_id": 132
+    }
+  },
+  "trace_note": "Actual Yahoo WebSocket observation (market_hours=2, outside regular session). Exact saved quote referenced by candle.last_quote_event_id; no simulated fills. Historical HTTP bars are separate bar events.",
+  "counts": {
+    "bar": 78,
+    "clock": 3,
+    "feed": 69,
+    "quote": 6
+  },
+  "restart": {
+    "recovered": true,
+    "account_preserved": true,
+    "old_backend_pid": 94186,
+    "new_backend_pid": 94358,
+    "run_id": "qqq-5m-20261231T231432Z",
+    "state": "waiting_regular_session"
+  },
+  "supervisor": {
+    "pid": 94173,
+    "run_id": "qqq-5m-20261231T231432Z",
+    "detached": true
+  },
+  "process_observation": "94173     1 94173 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python -m scripts.qqq_week supervise",
+  "sleep_assertion": "pid 94176(caffeinate): [0x000b931800019166] 02:37:34 PreventUserIdleSystemSleep named: \"caffeinate command-line tool\"\nDetails: caffeinate asserting on behalf of Process ID 94173\npid 1221(usernoted): [0x000b9752000199a0] 00:00:00 PreventUserIdleSystemSleep named: \"com.apple.usernoted.add-notification\"\npid 94393(caffeinate): [0x000b940c0001933a] 02:03:06 PreventUserIdleSystemSleep named: \"caffeinate command-line tool\"\nDetails: caffeinate asserting on behalf of Process ID 94349",
+  "supervisor_upgrade": {
+    "same_deadline_and_ledger": true,
+    "compared_account_fields": [
+      "cash",
+      "quantity",
+      "cost_basis",
+      "equity",
+      "fees",
+      "realized_pnl",
+      "unrealized_pnl"
+    ],
+    "run_id": "qqq-5m-20261231T231432Z",
+    "supervisor": {
+      "pid": 95906,
+      "run_id": "qqq-5m-20261231T231432Z",
+      "detached": true
+    },
+    "process_observation": "95906     1 95906 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python -m scripts.qqq_week supervise",
+    "source": "Actual orderly owned-supervisor restart after recovery-guard changes; production frontend preview, successful frontend API proxy roundtrip. Mark provenance can advance from genuine newly reconciled vendor bars."
+  }
+}

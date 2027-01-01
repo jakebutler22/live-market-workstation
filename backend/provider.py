@@ -155,7 +155,11 @@ class YahooProvider:
         # Raw Yahoo chart JSON retains null volume. yfinance history fills missing
         # volume with zero; preserving unknown is necessary for this assignment.
         symbol = urllib.parse.quote(self.service.config.symbol, safe="")
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1m&range=1d&includePrePost=false"
+        interval_seconds = getattr(self.service.config, "interval_seconds", 60)
+        if interval_seconds not in (60, 300):
+            raise ValueError("Yahoo candle interval must be 60 or 300 seconds")
+        interval = f"{interval_seconds // 60}m"
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval={interval}&range=1d&includePrePost=false"
         request = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
         with urllib.request.urlopen(request, timeout=10) as response:
             body = json.load(response)
@@ -167,7 +171,7 @@ class YahooProvider:
         for index, stamp in enumerate(timestamps):
             # The appended last-trade point is not a one-minute aggregate,
             # including when that trade happens exactly on a minute boundary.
-            if int(stamp) % 60 or (index == len(timestamps)-1 and stamp == last_trade):
+            if int(stamp) % interval_seconds or (index == len(timestamps)-1 and stamp == last_trade):
                 continue
             values = {key: quote.get(key, [None]*len(timestamps))[index]
                       for key in ("open","high","low","close","volume")}
@@ -189,7 +193,7 @@ class YahooProvider:
         if session_volume is not None and session_volume > 0 and minute_total > session_volume:
             # Stable quality state avoids false per-candle revisions merely
             # because the session counter changed on the next poll.
-            reason = "Yahoo minute-volume sum exceeds session volume; interval volume unavailable"
+            reason = ("Yahoo minute-volume sum exceeds session volume; interval volume unavailable" if interval_seconds == 60 else "Yahoo five-minute-volume sum exceeds session volume; interval volume unavailable")
             for row in rows:
                 row["reported_volume"], row["volume"] = row["volume"], None
                 row["volume_quality"] = reason
@@ -220,6 +224,6 @@ class YahooProvider:
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                self.service.volume_error = f"Yahoo minute reconciliation unavailable: {type(exc).__name__}: {str(exc)[:100]}"
+                self.service.volume_error = f"Yahoo {getattr(self.service.config, 'interval_seconds', 60) // 60}m reconciliation unavailable: {type(exc).__name__}: {str(exc)[:100]}"
                 await self.service.broadcast_status()
             await asyncio.sleep(30)

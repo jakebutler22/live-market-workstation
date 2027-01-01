@@ -2,7 +2,7 @@ import asyncio
 import time
 from .store import Store
 from .provider import YahooProvider, now_ms
-from .trading import Trading
+from .trading import Trading, regular_session_ms
 from .ai import AIWorkstation
 from .config import instrument_metadata
 
@@ -10,8 +10,12 @@ from .config import instrument_metadata
 class Service:
     def __init__(self, config, ai_provider=None):
         self.config = config
-        self.store = Store(config.db_path, config.symbol)
-        self.trading = Trading(self.store, config.recorded_dataset_id)
+        self.store = Store(config.db_path, config.symbol, getattr(config, "interval_seconds", 60))
+        self.trading = Trading(self.store, config.recorded_dataset_id,
+                               interval_seconds=self.store.interval_seconds,
+                               paper_start_ms=getattr(config, "paper_start_ms", None),
+                               paper_end_ms=getattr(config, "paper_end_ms", None),
+                               regular_session_only=getattr(config, "regular_session_only", False))
         self.state = "connecting"
         self.error = None
         self.volume_error = None
@@ -31,7 +35,7 @@ class Service:
         state = self.state
         if state == "receiving" and latest_source and now_ms()-latest_source > (self.config.stale_seconds+delay)*1000:
             state = "stale"
-        return {"symbol": self.config.symbol, "interval":60, "source":"Yahoo Finance",
+        result = {"symbol": self.config.symbol, "interval":self.store.interval_seconds, "source":"Yahoo Finance",
                 "state":state, "upstream_state":self.state,
                 "expected_delay_seconds":delay, "data_label":instrument["data_label"],
                 "price_unit":instrument["price_unit"], "volume_unit":instrument["volume_unit"],
@@ -39,11 +43,29 @@ class Service:
                 "last_event_id":latest["id"] if latest else None,
                 "event_count":self.store.count(), "quote_count":quote_count,
                 "duplicate_count":self.store.duplicates, "error":self.error,
-                "volume_status": self.volume_error or "Yahoo 1m reconciliation · up to 30s polling lag; vendor delay additional",
+                "volume_status": self.volume_error or f"Yahoo {self.store.interval_seconds // 60}m reconciliation · up to 30s polling lag; vendor delay additional",
                 "processing_ms":self.last_duration_ms,
                 "database":"data/market.sqlite3" if self.config.db_path.endswith("data/market.sqlite3") else "configured SQLite database"}
+        capture_running = bool(self.provider.runner and not self.provider.runner.done())
+        result["capture_running"] = capture_running
+        end = getattr(self.config, "paper_end_ms", None)
+        if end is not None:
+            start = getattr(self.config, "paper_start_ms", None)
+            clock = now_ms()
+            finished = self.trading.engine._finished
+            enabled = (start is None or clock >= start) and clock < end and not finished
+            result["paper_run"] = {"id": getattr(self.config, "paper_run_id", "qqq-5m-week"),
+                "symbol": self.config.symbol, "interval_seconds": self.store.interval_seconds,
+                "start_ms": start, "end_ms": end, "enabled": enabled,
+                "state": "completed" if finished else "expired" if clock >= end else "scheduled" if start is not None and clock < start else "waiting_regular_session" if getattr(self.config, "regular_session_only", False) and not regular_session_ms(clock) else "running",
+                "capture_running": capture_running,
+                "regular_session_only": getattr(self.config, "regular_session_only", False),
+                "execution": "SIMULATED PAPER"}
+        return result
 
     async def start(self):
+        if getattr(self.config, "paper_end_ms", None) is not None and self.store.count():
+            await self.set_feed("unavailable", "Scheduled capture restarted; observation coverage must warm up again")
         self.ticker = asyncio.create_task(self.clock_loop())
         await self.provider.start()
 

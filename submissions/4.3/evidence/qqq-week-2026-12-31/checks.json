@@ -1,0 +1,39 @@
+{
+  "backend": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 151,
+    "subtests_passed": 75,
+    "duration_seconds": 2.33,
+    "warning": "Existing Starlette/httpx TestClient deprecation"
+  },
+  "independent_reference": {
+    "command": ".venv/bin/python -m scripts.verify_strategy",
+    "passed": true,
+    "reference_cases": 3,
+    "incremental_prefixes": 14,
+    "maximum_absolute_difference": 1.4210854715202004e-14,
+    "tolerance": 1e-10,
+    "worked_account": {
+      "cash": "990",
+      "equity": "990",
+      "quantity": 0,
+      "realized_pnl": "-10",
+      "fees": "2"
+    }
+  },
+  "production_build": {
+    "command": "npm --prefix frontend run build",
+    "passed": true,
+    "modules": 25,
+    "javascript_kb": 325.35,
+    "gzip_kb": 108.83,
+    "foreground_duration_ms": 126,
+    "actual_detached_worker_duration_ms": 170
+  },
+  "static_checks": {
+    "compileall": true,
+    "git_diff_check": true
+  },
+  "actual_browser": "QQQ5m LIVE and genuine historical result observed; see running.jpg/backtest.jpg. Separate offline browser regression result pending final diagnostic.",
+  "future_run": "Full-week uptime and regular-session QQQ fills not yet observed."
+}

@@ -24,6 +24,7 @@ const pending = ref(false)
 const instrumentBusy = ref(false)
 const instrumentTarget = ref('')
 const marketInstruments = [
+  { symbol: 'QQQ', label: 'Invesco QQQ Trust · QQQ' },
   { symbol: 'MSFT', label: 'Microsoft · MSFT' },
   { symbol: 'ANT', label: 'Anthropic · ANT' },
   { symbol: 'AAPL', label: 'Apple · AAPL' },
@@ -67,6 +68,11 @@ const strategyConfig = computed(() => visibleResult.value?.config || overlayResu
 const fastWindow = computed(() => strategyConfig.value.fast ?? strategyConfig.value.fast_window ?? 5)
 const slowWindow = computed(() => strategyConfig.value.slow ?? strategyConfig.value.slow_window ?? 20)
 const historicalDataset = computed(() => historicalResult.value?.dataset)
+const displayIntervalSeconds = computed(() => Number(mode.value === 'historical' ? historicalDataset.value?.interval || strategyConfig.value.interval_seconds : mode.value === 'ai' ? strategyConfig.value.interval_seconds : status.value.interval) || 60)
+const intervalLabel = computed(() => displayIntervalSeconds.value % 60 === 0 ? `${displayIntervalSeconds.value / 60} min` : `${displayIntervalSeconds.value}s`)
+const paperOnly = computed(() => status.value.symbol === 'QQQ')
+const paperRun = computed(() => mode.value === 'live' ? status.value.paper_run : null)
+const paperRunLabel = computed(() => paperRun.value ? `PAPER RUN · ${paperRun.value.symbol || status.value.symbol} · ${intervalLabel.value} · ${String(paperRun.value.state || (paperRun.value.enabled ? 'running' : 'paused')).replaceAll('_', ' ').toUpperCase()}${paperRun.value.end_ms ? ` · until ${utc(paperRun.value.end_ms).slice(0, 19)} UTC` : ''}` : '')
 const displaySymbol = computed(() => mode.value === 'ai' ? aiState.value?.context?.symbol || aiState.value?.account?.symbol || status.value.symbol : mode.value === 'historical' ? historicalDataset.value?.symbol || 'HISTORICAL' : status.value.symbol)
 const displayPriceUnit = computed(() => mode.value === 'historical' ? historicalDataset.value?.currency : mode.value === 'ai' ? visibleResult.value?.account?.currency : status.value.price_unit)
 
@@ -93,7 +99,7 @@ const feedState = computed(() => {
 const stateClass = computed(() => mode.value !== 'live' ? 'replay' : feedState.value === 'receiving' ? 'receiving' : 'warning')
 const captureLabel = computed(() => inspected.value ? inspected.value.partial || inspected.value.gap ? 'Partial coverage' : 'Observed coverage' : 'No observations')
 const volumeCoverage = computed(() => inspected.value?.volume_partial ? 'OBSERVED COUNTER CHANGE · PARTIAL' : inspected.value?.volume == null && inspected.value?.volume_quality ? 'UNAVAILABLE · QUALITY FLAG' : mode.value === 'historical' || mode.value === 'ai' && aiState.value?.bot?.mode === 'recorded' ? 'RECORDED INTERVAL VOLUME' : 'RECONCILED · MAY LAG')
-const volumeLabel = computed(() => inspected.value?.volume == null ? inspected.value?.volume_quality || 'Unavailable for selected interval' : `${inspected.value.volume_source || 'Yahoo 1m reconciliation'}${mode.value === 'historical' ? '' : ' · may lag'}`)
+const volumeLabel = computed(() => inspected.value?.volume == null ? inspected.value?.volume_quality || 'Unavailable for selected interval' : `${inspected.value.volume_source || `Yahoo ${intervalLabel.value} reconciliation`}${mode.value === 'historical' ? '' : ' · may lag'}`)
 const replayPlaying = computed(() => replay.value.state === 'playing' || replay.value.state === 'running')
 const replayPaused = computed(() => replay.value.state === 'paused')
 const livePrice = computed(() => latest.value?.close)
@@ -127,7 +133,7 @@ function utc(value, full = true) {
   if (value == null || !Number.isFinite(Number(value))) return 'Unknown'
   try { const date = new Date(Number(value)).toISOString(); return full ? `${date.slice(0, 10)} ${date.slice(11, 23)}` : date.slice(11, 19) } catch { return 'Unknown' }
 }
-function intervalTime(candle) { return candle ? `${utc(candle.time * 1000, false).slice(0, 5)}–${utc(candle.end_ms ?? (candle.time + 60) * 1000, false).slice(0, 5)}` : '—' }
+function intervalTime(candle) { return candle ? `${utc(candle.time * 1000, false).slice(0, 5)}–${utc(candle.end_ms ?? (candle.time + displayIntervalSeconds.value) * 1000, false).slice(0, 5)}` : '—' }
 function direction(candle) { return !candle ? '' : candle.close > candle.open ? 'positive' : candle.close < candle.open ? 'negative' : 'neutral' }
 function eventLabel(event) { return event ? `#${event.id ?? event.event_id ?? '—'}` : '—' }
 function storedEventLabel(candle) {
@@ -164,7 +170,7 @@ function receiveAI(value) {
   syncAIChart()
 }
 async function loadAI() {
-  if (aiLoading || destroyed) return
+  if (aiLoading || destroyed || paperOnly.value) return
   aiLoading = true
   aiAbort = new AbortController()
   try {
@@ -191,7 +197,7 @@ function requestReplayIndicators() {
     indicatorAbort?.abort()
     indicatorAbort = new AbortController()
     try {
-      const response = await fetch('/api/indicators', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candles: candles.value, fast: 5, slow: 20 }), signal: indicatorAbort.signal })
+      const response = await fetch('/api/indicators', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candles: candles.value, fast: 5, slow: 20, interval_seconds: displayIntervalSeconds.value }), signal: indicatorAbort.signal })
       if (!response.ok) throw new Error(`Replay indicator calculation failed (${response.status})`)
       const result = await response.json()
       if (token === generation && mode.value === 'replay') { replayIndicators.value = result; applyOverlays() }
@@ -249,7 +255,8 @@ async function loadStrategy() {
   } catch (problem) { error.value = problem.message }
 }
 function historicalBars(result) {
-  return (result.bars || []).map(bar => ({ ...bar, end_ms: bar.end_ms ?? (bar.time + 60) * 1000, elapsed: true, partial: Boolean(bar.partial), revision: bar.revision ?? 1, price_source: bar.price_source || (result.dataset?.synthetic ? 'Synthetic worked fixture' : 'Recorded Yahoo history'), volume_source: bar.volume_source || (result.dataset?.synthetic ? 'Synthetic fixture' : 'Recorded Yahoo interval volume') }))
+  const interval = Number(result.dataset?.interval || result.config?.interval_seconds) || 60
+  return (result.bars || []).map(bar => ({ ...bar, end_ms: bar.end_ms ?? (bar.time + interval) * 1000, elapsed: true, partial: Boolean(bar.partial), revision: bar.revision ?? 1, price_source: bar.price_source || (result.dataset?.synthetic ? 'Synthetic worked fixture' : 'Recorded Yahoo history'), volume_source: bar.volume_source || (result.dataset?.synthetic ? 'Synthetic fixture' : 'Recorded Yahoo interval volume') }))
 }
 function showHistorical() {
   const result = historicalResult.value
@@ -306,8 +313,8 @@ function connect(reset = true) {
   if (reset) {
     // A mode's timestamps and saved counts belong to its own snapshot. Keep
     // instrument metadata, but never show recorded state as a live feed.
-    const { source, symbol, interval, expected_delay_seconds, data_label, price_unit, volume_unit } = status.value
-    status.value = { source, symbol, interval, expected_delay_seconds, data_label, price_unit, volume_unit,
+    const { source, symbol, interval, expected_delay_seconds, data_label, price_unit, volume_unit, paper_run } = status.value
+    status.value = { source, symbol, interval, expected_delay_seconds, data_label, price_unit, volume_unit, paper_run,
       state: 'connecting', last_source_ms: null, last_received_ms: null, last_event_id: null,
       event_count: 0, quote_count: 0, duplicate_count: 0, error: null }
     events.value = []
@@ -409,12 +416,12 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
   <div class="workstation">
     <header class="topbar">
       <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">▥</span><span>Live Market <strong>Workstation</strong><small>Market data &amp; paper research</small></span></a>
-      <div class="instrument"><select class="instrument-select" aria-label="Market instrument" data-testid="market-instrument" :value="instrumentTarget || displaySymbol" :disabled="instrumentBusy || status.symbol === '—'" @change="switchInstrument"><option v-if="!marketInstruments.some(item => item.symbol === displaySymbol)" :value="displaySymbol">{{ displaySymbol }}</option><option v-for="item in marketInstruments" :key="item.symbol" :value="item.symbol">{{ item.label }}</option></select><span>{{ instrumentBusy ? 'Switching…' : '1 min' }}</span><span class="source-name">{{ mode === 'historical' && historicalDataset?.synthetic ? 'Synthetic example' : 'Yahoo Finance' }}</span></div>
+      <div class="instrument"><select class="instrument-select" aria-label="Market instrument" data-testid="market-instrument" :value="instrumentTarget || displaySymbol" :disabled="instrumentBusy || status.symbol === '—' || status.paper_run?.enabled" @change="switchInstrument"><option v-if="!marketInstruments.some(item => item.symbol === displaySymbol)" :value="displaySymbol">{{ displaySymbol }}</option><option v-for="item in marketInstruments" :key="item.symbol" :value="item.symbol">{{ item.label }}</option></select><span>{{ instrumentBusy ? 'Switching…' : intervalLabel }}</span><span class="source-name">{{ mode === 'historical' && historicalDataset?.synthetic ? 'Synthetic example' : 'Yahoo Finance' }}</span></div>
       <nav class="mode-switch" aria-label="Data mode">
         <button :aria-pressed="mode === 'live'" :class="{ active: mode === 'live' }" @click="changeMode('live')">LIVE</button>
         <button :aria-pressed="mode === 'replay'" :class="{ active: mode === 'replay' }" @click="changeMode('replay')">REPLAY</button>
         <button :aria-pressed="mode === 'historical'" :class="{ active: mode === 'historical' }" @click="changeMode('historical')" data-testid="historical-mode">HISTORICAL</button>
-        <button :aria-pressed="mode === 'ai'" :class="{ active: mode === 'ai' }" @click="changeMode('ai')" data-testid="ai-session-mode">AI SESSION</button>
+        <button v-if="!paperOnly" :aria-pressed="mode === 'ai'" :class="{ active: mode === 'ai' }" @click="changeMode('ai')" data-testid="ai-session-mode">AI SESSION</button>
       </nav>
       <span class="utc-label">All times UTC</span>
     </header>
@@ -466,10 +473,10 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
       </section>
 
       <aside class="inspector" aria-label="Feed, capture and replay inspectors">
-        <nav class="inspector-switch" aria-label="Inspector workspace"><button :aria-pressed="!assistantOpen" :class="{ active: !assistantOpen }" @click="switchInspector('research')">Research</button><button :aria-pressed="assistantOpen" :class="{ active: assistantOpen }" @click="switchInspector('assistant')" data-testid="assistant-workspace-toggle">Assistant <span v-if="aiState?.provider?.available" class="state-dot positive" aria-hidden="true"></span></button></nav>
-        <AIWorkspace v-show="assistantOpen" :state="aiState" :error="aiError" :active="assistantOpen" :view-mode="aiViewMode" :run-id="historicalResult?.id" :blocked="mode === 'replay'" :capture-chart="captureForAI" @update="receiveAI" @refresh="loadAI" @session="changeMode('ai')" />
+        <nav class="inspector-switch" aria-label="Inspector workspace"><button :aria-pressed="!assistantOpen" :class="{ active: !assistantOpen }" @click="switchInspector('research')">Research</button><button v-if="!paperOnly" :aria-pressed="assistantOpen" :class="{ active: assistantOpen }" @click="switchInspector('assistant')" data-testid="assistant-workspace-toggle">Assistant <span v-if="aiState?.provider?.available" class="state-dot positive" aria-hidden="true"></span></button></nav>
+        <AIWorkspace v-if="!paperOnly" v-show="assistantOpen" :state="aiState" :error="aiError" :active="assistantOpen" :view-mode="aiViewMode" :run-id="historicalResult?.id" :blocked="mode === 'replay'" :capture-chart="captureForAI" @update="receiveAI" @refresh="loadAI" @session="changeMode('ai')" />
         <div v-show="!assistantOpen" class="research-stack">
-        <StrategyPanel :result="visibleResult" :point="inspectedPoint" :point-context="inspectedPointContext" :mode="mode" />
+        <StrategyPanel :result="visibleResult" :point="inspectedPoint" :point-context="inspectedPointContext" :interval-seconds="displayIntervalSeconds" :mode="mode" />
         <HistoricalPanel :datasets="datasets" :selected="selectedDataset" :busy="backtestBusy" :run="historicalResult" :mode="mode" @select="selectedDataset = $event" @run="runBacktest" @open="changeMode('historical')" />
         <section v-if="mode !== 'historical'" class="panel feed-panel" aria-labelledby="feed-title">
           <div class="panel-heading compact-heading"><h2 id="feed-title">{{ mode === 'ai' ? 'Background Yahoo feed' : 'Feed & capture' }}</h2><span class="mini-tag">{{ mode.toUpperCase() }}</span></div>
@@ -503,6 +510,6 @@ onBeforeUnmount(() => { destroyed = true; generation++; clearInterval(ageTimer);
       <section class="panel event-panel" aria-labelledby="event-title"><div v-if="mode === 'ai'" class="event-summary"><h2 id="event-title">AI session <span class="mini-tag simulated-tag">SIMULATED</span></h2><span>{{ aiState?.bot?.mode === 'live' ? 'Live source observations' : 'Recorded Yahoo observations' }}</span><span>{{ latestAIDecision ? `${latestAIDecision.proposed?.action || (latestAIDecision.provider_called ? 'No valid response' : 'No model call')} → ${latestAIDecision.final_action}` : 'No model decisions yet' }}</span><span class="mono">{{ aiState?.context?.context_id || 'Awaiting context' }}</span><span>SMA paper account unchanged</span></div><div v-else-if="mode === 'historical'" class="event-summary"><h2 id="event-title">Historical result <span class="mono">{{ historicalResult?.id || '—' }}</span></h2><span>{{ historicalDataset?.synthetic ? 'SYNTHETIC FIXTURE · NOT A YAHOO SESSION' : 'Recorded Yahoo dataset' }}</span><span class="mono">{{ historicalResult?.bars?.length || 0 }} bars</span><span>Orders {{ visibleResult?.summary?.orders ?? 0 }} · Fills {{ visibleResult?.summary?.fills ?? 0 }} · Round trips {{ visibleResult?.summary?.round_trips ?? 0 }}</span><span>No live account writes</span></div><div v-else class="event-summary"><h2 id="event-title">Latest capture <span class="mono">{{ eventLabel(lastEvent) }}</span></h2><span>{{ lastEvent?.kind || 'Awaiting capture' }}</span><span class="mono">Source {{ utc(lastEvent?.source_ms, false) }} UTC</span><span class="mono">Receipt {{ utc(lastEvent?.received_ms, false) }} UTC</span><span class="event-identity mono">{{ lastEvent?.identity || 'Immutable observation log' }}</span><details v-if="lastEvent"><summary>Record details</summary><pre>{{ JSON.stringify(lastEvent, null, 2) }}</pre></details></div></section>
     </main>
 
-    <footer class="statusbar"><div role="status">{{ error || (mode === 'live' ? status.error : null) || notice || 'Ready · source timestamps and receipt order preserved in SQLite.' }}</div><span class="mono">{{ metrics.visibleCandles }} displayed <span class="dot-separator">·</span> {{ metrics.lastRenderMs.toFixed(2) }}ms chart update <span class="dot-separator">·</span> UTC {{ utc(now, false) }}</span></footer>
+    <footer class="statusbar"><div role="status" :data-testid="paperRun ? 'paper-run-status' : undefined">{{ error || paperRunLabel || (mode === 'live' ? status.error : null) || notice || 'Ready · source timestamps and receipt order preserved in SQLite.' }}</div><span class="mono">{{ metrics.visibleCandles }} displayed <span class="dot-separator">·</span> {{ metrics.lastRenderMs.toFixed(2) }}ms chart update <span class="dot-separator">·</span> UTC {{ utc(now, false) }}</span></footer>
   </div>
 </template>

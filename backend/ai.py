@@ -30,10 +30,20 @@ CREATE TABLE IF NOT EXISTS ai_analyses(id TEXT PRIMARY KEY, created_ms INTEGER N
 """
 
 
+class PaperOnlyProvider:
+    async def generate(self, *args, **kwargs):
+        raise ProviderError("paper_only")
+
+    def status(self):
+        return {"available": False, "provider": "Disabled for unattended paper trading",
+                "message": "The scheduled QQQ run uses the deterministic SMA strategy; model calls are disabled.",
+                "text_model": None, "live_model": None, "mode": "disabled"}
+
+
 class AIWorkstation:
     def __init__(self, service, provider=None, clock=now_ms):
         self.service, self.db, self.clock = service, service.store.db, clock
-        self.provider = provider or GeminiProvider()
+        self.provider = provider or (PaperOnlyProvider() if getattr(service.config, "paper_only", False) else GeminiProvider())
         self.db.executescript(SCHEMA)
         self.enabled, self.generation, self.calls = False, 0, 0
         self.state, self.error = "stopped", None
@@ -51,7 +61,7 @@ class AIWorkstation:
             for event in service.store.events():
                 self.live.consume(event, warmup=True)
         else:
-            self.live = Run(identifier,"live",service.config.symbol,self.created_ms)
+            self.live = Run(identifier,"live",service.config.symbol,self.created_ms, service.config.interval_seconds)
             for event in service.store.events():
                 self.live.consume(event,warmup=True)
             self.live.engine.cancel_pending("recorded_warmup_only")
@@ -208,7 +218,7 @@ class AIWorkstation:
         latest_decision = {key:latest_decisions[0].get(key) for key in ("id","run_id","mode","proposed","validation","final_action","fill_id","created_ms")} if latest_decisions else None
         context = {"mode":mode,"run_id":result.get("id",run.id),"symbol":historical["symbol"] if historical else run.symbol,
             "account_scope":"Saved deterministic SMA backtest; this historical run does not use model decisions." if historical else "Separate AI-guided SIMULATED account: confirmed SMA signals require model approval and backend checks. The original automatic SMA paper ledger runs independently and is never changed by this account.",
-            "interval_seconds":60,"source":("SYNTHETIC fixture" if historical["dataset"].get("synthetic") else historical["dataset"].get("source","Yahoo Finance")) if historical else "Yahoo Finance",
+            "interval_seconds":historical["dataset"].get("interval",60) if historical else run.engine.config.interval_seconds,"source":("SYNTHETIC fixture" if historical["dataset"].get("synthetic") else historical["dataset"].get("source","Yahoo Finance")) if historical else "Yahoo Finance",
             "snapshot_sha256":historical["dataset"].get("snapshot_sha256") if historical else self.recorded_data.get("snapshot_sha256") if mode == "recorded" and self.recorded_data else None,
             "source_ms":source_ms,"received_ms":received_ms,
             "last_observed_price":run.forming["close"] if mode == "live" and run.forming else bars[-1]["close"] if bars else None,
@@ -312,7 +322,7 @@ class AIWorkstation:
                 else:
                     if mode == "recorded":
                         self.recorded_data = self.service.trading.recording()
-                        self.run = Run("ai-recorded-"+uuid.uuid4().hex[:16],"recorded",self.recorded_data["symbol"],self.clock())
+                        self.run = Run("ai-recorded-"+uuid.uuid4().hex[:16],"recorded",self.recorded_data["symbol"],self.clock(), self.recorded_data.get("interval", 60))
                     else:
                         self.run = self.live
                     self.enabled,self.calls,self.state,self.error = True,0,"watching",None

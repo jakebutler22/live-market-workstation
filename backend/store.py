@@ -3,7 +3,7 @@ import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from .market import CandleEngine, normalize_bar, normalize_quote
+from .market import CandleEngine, normalize_bar, normalize_quote, interval_milliseconds
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS events (
  fingerprint TEXT NOT NULL, revision INTEGER NOT NULL,
  supersedes_id INTEGER REFERENCES events(id), payload TEXT NOT NULL,
  UNIQUE(source,symbol,kind,identity,revision)
+);
+CREATE TABLE IF NOT EXISTS market_intervals (
+ symbol TEXT PRIMARY KEY, interval_seconds INTEGER NOT NULL CHECK(interval_seconds IN (60,300))
 );
 CREATE INDEX IF NOT EXISTS events_symbol_time ON events(symbol,source_ms,id);
 CREATE INDEX IF NOT EXISTS events_kind_time ON events(symbol,kind,source_ms,id);
@@ -32,18 +35,26 @@ CREATE VIEW IF NOT EXISTS latest_candles AS
 
 
 class Store:
-    def __init__(self, path, symbol):
+    def __init__(self, path, symbol, interval_seconds=60):
+        interval_milliseconds(interval_seconds)
+        self.interval_seconds = interval_seconds
         if str(path) != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.symbol = symbol
+        configured = self.db.execute("SELECT interval_seconds FROM market_intervals WHERE symbol=?", (symbol,)).fetchone()
+        if configured and configured[0] != interval_seconds:
+            self.db.close()
+            raise ValueError("Database already belongs to a different candle interval; use an isolated database")
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO market_intervals VALUES(?,?)", (symbol, interval_seconds))
         self.duplicates = 0
         self._rebuild_engine()
 
     def _rebuild_engine(self):
-        self.engine = CandleEngine()
+        self.engine = CandleEngine(self.interval_seconds)
         for event in self.events():
             self.engine.apply(event)
         # A newer reducer may derive different semantics from the same immutable
@@ -82,7 +93,7 @@ class Store:
             payload = normalize_quote(payload, self.symbol, received_ms)
             source_ms = payload["source_ms"]
         elif kind == "bar":
-            payload = normalize_bar(payload)
+            payload = normalize_bar(payload, self.interval_seconds)
             source_ms = payload["start_ms"]
         else:
             source_ms = None

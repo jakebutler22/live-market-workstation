@@ -4,15 +4,16 @@ from .market import CandleEngine
 
 
 class Replay:
-    def __init__(self, events, symbol, metadata=None):
+    def __init__(self, events, symbol, metadata=None, interval_seconds=None):
         self.metadata = metadata or {}
+        self.interval_seconds = interval_seconds if interval_seconds is not None else self.metadata.get("interval", 60)
         self.events = events
         self.symbol = symbol
-        self.engine = CandleEngine()
+        self.engine = CandleEngine(self.interval_seconds)
         self.position = 0
         self.state = "ready" if events else "empty"
         self.speed = 20
-        self.status_data = {"symbol":symbol,"source":"Yahoo Finance","interval":60,
+        self.status_data = {"symbol":symbol,"source":"Yahoo Finance","interval":self.interval_seconds,
                             "state":"replay","last_source_ms":None,"last_received_ms":None,
                             "event_count":0,"duplicate_count":0,"volume_status":"Recorded Yahoo reconciliation",
                             **{k:self.metadata[k] for k in ("expected_delay_seconds","data_label","price_unit","volume_unit") if k in self.metadata}}
@@ -24,7 +25,7 @@ class Replay:
                 "last_received_ms":self.events[-1]["received_ms"] if self.events else None}
 
     def reset(self):
-        self.__init__(self.events,self.symbol,self.metadata)
+        self.__init__(self.events,self.symbol,self.metadata,self.interval_seconds)
 
     def step(self):
         if self.position >= len(self.events):

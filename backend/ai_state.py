@@ -91,9 +91,9 @@ def chart_image(value):
 
 
 class Run:
-    def __init__(self, identifier, mode, symbol, created_ms):
+    def __init__(self, identifier, mode, symbol, created_ms, interval_seconds=60):
         self.id, self.mode, self.symbol, self.created_ms = identifier, mode, symbol, created_ms
-        self.engine = StrategyEngine(StrategyConfig(), symbol, execution="next_open" if mode == "recorded" else "next_quote",
+        self.engine = StrategyEngine(StrategyConfig(interval_seconds=interval_seconds), symbol, execution="next_open" if mode == "recorded" else "next_quote",
                                      run_id=identifier, defer_orders=True)
         self.forming = None
         self.last_source = None
@@ -118,7 +118,8 @@ class Run:
 
     @classmethod
     def restore(cls, value):
-        run = cls(value["id"], value["mode"], value["symbol"], value["created_ms"])
+        run = cls(value["id"], value["mode"], value["symbol"], value["created_ms"],
+                  value["engine"]["result"]["config"].get("interval_seconds", 60))
         run.engine = StrategyEngine.from_state(value["engine"])
         for name in ("forming","last_source","cursor","gap","bars","position","version",
                      "source_ms","received_ms","last_event_id"):
@@ -161,15 +162,15 @@ class Run:
             if self.forming:
                 self.forming["gap"] = True
         if kind == "bar" and payload.get("finalized"):
-            end = payload["start_ms"] + 60000
+            end = payload["start_ms"] + self.engine.config.interval_seconds * 1000
             self.mark(payload["close"],end,event,"Yahoo finalized minute aggregate · interval-end mark")
         if kind == "quote":
             source = event["source_ms"]
             if event.get("supersedes_id") or (self.last_source is not None and source < self.last_source):
                 return None, None
             price = payload["price"]
-            bucket = source // 60000 * 60
-            if self.forming and bucket > self.forming["time"] + 60:
+            bucket = source // (self.engine.config.interval_seconds * 1000) * self.engine.config.interval_seconds
+            if self.forming and bucket > self.forming["time"] + self.engine.config.interval_seconds:
                 self.gap = True
                 self.forming["gap"] = True
                 self.engine.cancel_pending("market_observation_gap")
@@ -183,7 +184,7 @@ class Run:
                                           confirmation_ms=event["received_ms"], event_id=event["id"])
                     self.bars.append(dict(self.forming, elapsed=True))
                     self.bars = self.bars[-600:]
-                self.forming = {"time":bucket,"end_ms":(bucket+60)*1000,"open":price,"high":price,
+                self.forming = {"time":bucket,"end_ms":(bucket+self.engine.config.interval_seconds)*1000,"open":price,"high":price,
                     "low":price,"close":price,"volume":None,"volume_source":"Unavailable from sampled quotes",
                     "eligible":not first and not self.gap,"gap":self.gap,"partial":True,
                     "source_event_id":event["id"]}

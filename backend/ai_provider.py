@@ -27,6 +27,7 @@ MAX_IMAGE_BYTES = 2_097_152
 MAX_MESSAGES = 12
 
 ERRORS = {
+    "paper_only": "Model calls are disabled for this unattended deterministic paper run.",
     "not_configured": "Add a Gemini API key to the ignored local .env file to enable AI.",
     "free_tier_unconfirmed": "Confirm that this key belongs to a project without billing before enabling AI.",
     "model_not_allowed": "This application permits only the documented free-tier model allowlist.",

@@ -1,12 +1,15 @@
 <script setup>
 import { computed } from 'vue'
 
-const props = defineProps({ result: Object, point: Object, pointContext: String, mode: String })
+const props = defineProps({ result: Object, point: Object, pointContext: String, intervalSeconds: Number, mode: String })
 const config = computed(() => props.result?.config || {})
 const account = computed(() => props.result?.account || {})
 const summary = computed(() => props.result?.summary || {})
 const fast = computed(() => config.value.fast ?? config.value.fast_window ?? 5)
 const slow = computed(() => config.value.slow ?? config.value.slow_window ?? 20)
+const intervalSeconds = computed(() => props.intervalSeconds || config.value.interval_seconds || 60)
+const fastMinutes = computed(() => fast.value * intervalSeconds.value / 60)
+const slowMinutes = computed(() => slow.value * intervalSeconds.value / 60)
 const paper = computed(() => props.mode !== 'replay')
 const ai = computed(() => props.mode === 'ai')
 const basis = computed(() => ai.value ? props.result?.execution === 'next_quote' ? 'Only checked model decisions can order. Execution waits for a new accepted quote after approval.' : 'Only checked model decisions can order. Execution waits for the next recorded bar open.' : props.mode === 'live' ? 'Forming candles are excluded. Signals confirm on the close of a sampled quote candle.' : props.mode === 'replay' ? 'Follow recorded candles and indicators. Replay places no orders and leaves the paper account unchanged.' : 'Signals use completed bars. Orders fill at a later bar’s open; any final position remains marked, not sold.')
@@ -20,7 +23,8 @@ function utc(value) { return value == null ? 'Unknown' : new Date(Number(value))
 <template>
   <section class="panel strategy-panel" aria-labelledby="strategy-title" data-testid="strategy-panel">
     <div class="panel-heading compact-heading"><h2 id="strategy-title">SMA crossover</h2><span class="mini-tag simulated-tag">{{ paper ? 'SIMULATED' : 'REPLAY · INDICATORS' }}</span></div>
-    <div class="strategy-policy"><strong>{{ fast }} / {{ slow }} minute averages</strong><span>Long or flat</span></div>
+    <div class="strategy-policy"><strong>{{ fast }} / {{ slow }} candle averages</strong><span>Long or flat</span></div>
+    <p class="microcopy" data-testid="sma-window-duration">{{ fastMinutes }} / {{ slowMinutes }} minutes · {{ intervalSeconds / 60 }}-minute candles</p>
     <div class="indicator-values" aria-label="Selected candle indicator values">
       <div><span><i class="line-key fast-line"></i>Fast · SMA {{ fast }}</span><strong class="mono" data-testid="inspected-fast" :title="point?.fast_exact">{{ point?.fast == null ? 'Warming up' : number(point.fast, 4) }}</strong></div>
       <div><span><i class="line-key slow-line"></i>Slow · SMA {{ slow }}</span><strong class="mono" data-testid="inspected-slow" :title="point?.slow_exact">{{ point?.slow == null ? 'Warming up' : number(point.slow, 4) }}</strong></div>

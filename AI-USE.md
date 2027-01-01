@@ -65,3 +65,9 @@ The user explicitly confirmed hearing the native Gemini reply through headphones
 ## 10 December 2026 class preparation
 
 Codex inspected and edited the existing local project with terminal, browser and parallel coding/review agents. The current presentation was unified around MSFT/USD; real Yahoo capture supplies the one recorded AI/backtest snapshot. Automated tests use explicit offline fixtures and are distinguished from bounded real Gemini decision, conversation and actual chart-image checks. No agent audio was passed off as a human microphone test, and no personal code review or perfect grade is claimed. Earlier submitted reports/video remain historical records.
+
+## QQQ paper-week follow-up — December 31, 2026
+
+The user requested QQQ five-minute paper trading for one week and a backtest. Codex (exposed coding-agent identity: GPT-6; no more specific variant asserted) used the existing terminal, repository dependencies, actual-app browser controls and parallel backend/trading/frontend/review agents. It implemented interval-aware capture/replay/accounting and a local detached supervisor, inspected real Yahoo responses/SQLite, ran deterministic checks and a genuine saved-history backtest. The first login-launch method stalled before script entry and was replaced; no security settings were changed and its cause is not asserted. AI assistance remains disclosed.
+
+No Gemini/other model requests or broker connections are authorized by this QQQ run. Its deterministic SMA account uses `PaperOnlyProvider`; local credentials were neither printed nor copied to public evidence. Browser test mocks remain labeled test behavior. Actual after-hours quotes and process restart evidence are distinct from synthetic regular-session/deadline tests; future week-long operation and fills are not claimed verified.

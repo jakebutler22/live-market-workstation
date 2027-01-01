@@ -12,6 +12,7 @@ from .replay import Replay
 from .trading import batch_indicators
 from .ai_provider import ProviderError
 from .ai_audio import register_audio
+from .provider import now_ms
 
 
 class EmptyRequest(BaseModel):
@@ -24,7 +25,7 @@ class BotRequest(EmptyRequest):
 
 
 class InstrumentRequest(EmptyRequest):
-    symbol: Literal["MSFT", "ANT", "AAPL", "BTC-USD"]
+    symbol: Literal["MSFT", "ANT", "AAPL", "BTC-USD", "QQQ"]
 
 
 class ViewRequest(EmptyRequest):
@@ -42,7 +43,7 @@ class VisionRequest(ViewRequest):
 
 
 class BacktestRequest(BaseModel):
-    dataset_id: Literal["yahoo-4-1", "worked-eight", "yahoo-msft", "yahoo-ant", "yahoo-aapl", "yahoo-btc-usd"] | None = None
+    dataset_id: Literal["yahoo-4-1", "worked-eight", "yahoo-msft", "yahoo-ant", "yahoo-aapl", "yahoo-btc-usd", "yahoo-qqq-5m"] | None = None
     fast: int | None = Field(None, ge=1, le=199, strict=True)
     slow: int | None = Field(None, ge=2, le=200, strict=True)
     start_ms: int | None = Field(None, ge=0, strict=True)
@@ -53,6 +54,7 @@ class IndicatorRequest(BaseModel):
     candles: list[dict] = Field(default_factory=list, max_length=600)
     fast: int = Field(5, ge=1, le=199, strict=True)
     slow: int = Field(20, ge=2, le=200, strict=True)
+    interval_seconds: Literal[60, 300] = 60
 
 
 def create_app(config=None, start_provider=None, ai_provider=None):
@@ -83,12 +85,17 @@ def create_app(config=None, start_provider=None, ai_provider=None):
             old = app.state.service
             if request.symbol == old.config.symbol:
                 return old.status()
+            if old.status().get("paper_run", {}).get("enabled"):
+                raise HTTPException(409, "The QQQ paper run is active; stop it before switching instruments")
             if getattr(old.ai, "voice_active", False):
                 raise HTTPException(409, "Stop the voice session before changing instruments")
             target = app.state.services.get(request.symbol)
             if target is None:
-                path = Path(config.db_path).parent / f"{request.symbol.lower()}-presentation.sqlite3"
-                target = Service(Config(symbol=request.symbol, db_path=str(path)), ai_provider)
+                name = "qqq-5m.sqlite3" if request.symbol == "QQQ" else f"{request.symbol.lower()}-presentation.sqlite3"
+                path = Path(config.db_path).parent / name
+                target = Service(Config(symbol=request.symbol, db_path=str(path), recorded_dataset_id=INSTRUMENTS[request.symbol][1], interval_seconds=300 if request.symbol == "QQQ" else 60,
+                                        paper_start_ms=None, paper_end_ms=None, paper_run_id=None,
+                                        paper_only=request.symbol == "QQQ", regular_session_only=False), ai_provider)
                 app.state.services[request.symbol] = target
             await old.ai.close()  # Cancel pending model/execution work, retain checkpoint.
             await old.provider.stop()
@@ -149,18 +156,37 @@ def create_app(config=None, start_provider=None, ai_provider=None):
     async def strategy():
         return app.state.service.trading.overview()
 
+    @app.get("/api/paper-run")
+    async def paper_run():
+        service = app.state.service
+        run = service.status().get("paper_run")
+        if run is None:
+            raise HTTPException(404, "No scheduled paper run in this workspace")
+        paper = service.trading.paper()
+        return {**run, "server_now_ms": now_ms(), "account": paper["account"],
+                "summary": paper["summary"], "strategy_run_id": paper["id"], "real_money": False}
+
+    @app.post("/api/paper-run/stop")
+    async def stop_paper_run(request: EmptyRequest):
+        service = app.state.service
+        if not service.config.paper_run_id:
+            raise HTTPException(409, "No scheduled paper run in this workspace")
+        await service.ingest("paper_control", {"action": "finish", "run_id": service.trading.run_id})
+        return await paper_run()
+
     @app.get("/api/chart-indicators")
     async def chart_indicators():
         # Read-only corrected chart history. Capture outages do not erase known
         # finalized vendor prices; issued quote-based decisions remain frozen.
         service = app.state.service
         engine = service.store.engine
-        bars = [{**event["payload"], "time": bucket // 1000, "end_ms": bucket + 60000,
+        interval = service.config.interval_seconds
+        bars = [{**event["payload"], "time": bucket // 1000, "end_ms": bucket + interval * 1000,
                  "elapsed": True, "eligible": True, "source_event_id": event["id"]}
                 for bucket, event in sorted(engine.bars.items())
-                if event["payload"].get("finalized") and bucket + 60000 <= engine.clock_ms][-600:]
-        return {"symbol": service.config.symbol, "points": batch_indicators(bars, 5, 20),
-                "config": {"fast": 5, "slow": 20},
+                if event["payload"].get("finalized") and bucket + interval * 1000 <= engine.clock_ms][-600:]
+        return {"symbol": service.config.symbol, "points": batch_indicators(bars, 5, 20, interval),
+                "config": {"fast": 5, "slow": 20, "interval_seconds": interval},
                 "basis": "Chart SMA uses finalized Yahoo closes; original quote-based paper decisions remain unchanged."}
 
     @app.post("/api/backtests")
@@ -181,8 +207,8 @@ def create_app(config=None, start_provider=None, ai_provider=None):
     @app.post("/api/indicators")
     async def indicators(request: IndicatorRequest):
         try:
-            points = batch_indicators(request.candles, request.fast, request.slow)
-            return {"points":points,"signals":[],"fills":[],"config":{"fast":request.fast,"slow":request.slow}}
+            points = batch_indicators(request.candles, request.fast, request.slow, request.interval_seconds)
+            return {"points":points,"signals":[],"fills":[],"config":{"fast":request.fast,"slow":request.slow,"interval_seconds":request.interval_seconds}}
         except (ValueError, TypeError, KeyError) as exc:
             raise HTTPException(422, str(exc)) from exc
 
@@ -196,7 +222,7 @@ def create_app(config=None, start_provider=None, ai_provider=None):
 
     @app.get("/api/history")
     async def history(limit:int=Query(360,ge=1,le=600)):
-        return {"symbol":app.state.service.config.symbol,"interval":60,"candles":app.state.service.store.history(limit)}
+        return {"symbol":app.state.service.config.symbol,"interval":app.state.service.config.interval_seconds,"candles":app.state.service.store.history(limit)}
 
     @app.get("/api/observations")
     async def observations(limit:int=Query(20,ge=1,le=100)):

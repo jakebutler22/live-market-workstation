@@ -26,10 +26,17 @@ def normalize_quote(raw, symbol, received_ms):
             "raw": raw}
 
 
-def normalize_bar(raw):
+def interval_milliseconds(interval_seconds):
+    if type(interval_seconds) is not int or interval_seconds not in (60, 300):
+        raise ValueError("candle interval must be 60 or 300 seconds")
+    return interval_seconds * 1000
+
+
+def normalize_bar(raw, interval_seconds=60):
+    interval_ms = interval_milliseconds(interval_seconds)
     start = int(raw["start_ms"])
-    if start % INTERVAL_MS:
-        raise ValueError("bar start must be a UTC minute boundary")
+    if start % interval_ms:
+        raise ValueError("bar start must be a UTC candle interval boundary")
     result = {"start_ms": start, "finalized": bool(raw.get("finalized", True))}
     for key in ("open", "high", "low", "close"):
         result[key] = finite(raw[key], key, True)
@@ -95,7 +102,9 @@ def observed_counter_volume(quotes):
 
 class CandleEngine:
     """Events applied in stored availability/ID order; prices sorted by source time/hash."""
-    def __init__(self):
+    def __init__(self, interval_seconds=60):
+        self.interval_seconds = interval_seconds
+        self.interval_ms = interval_milliseconds(interval_seconds)
         self.clock_ms = 0
         self.quotes = defaultdict(dict)
         self.bars = {}
@@ -111,13 +120,13 @@ class CandleEngine:
         affected = set()
         # The recording's clock, never today's clock, closes replay intervals.
         for bucket, candle in self.candles.items():
-            if not candle["elapsed"] and bucket + INTERVAL_MS <= self.clock_ms:
+            if not candle["elapsed"] and bucket + self.interval_ms <= self.clock_ms:
                 affected.add(bucket)
         if kind == "quote":
-            bucket = event["source_ms"] // INTERVAL_MS * INTERVAL_MS
+            bucket = event["source_ms"] // self.interval_ms * self.interval_ms
             prior = self.events.get(event.get("supersedes_id"))
             if prior:
-                old = prior["source_ms"] // INTERVAL_MS * INTERVAL_MS
+                old = prior["source_ms"] // self.interval_ms * self.interval_ms
                 self.quotes[old].pop(prior["id"], None)
                 affected.add(old)
             self.quotes[bucket][event_id] = event
@@ -134,7 +143,7 @@ class CandleEngine:
                 self.gap = True
                 latest_quote = max((e for e in self.events.values() if e["kind"] == "quote"), key=lambda e:e["id"], default=None)
                 if latest_quote:
-                    last_bucket = latest_quote["source_ms"] // INTERVAL_MS * INTERVAL_MS
+                    last_bucket = latest_quote["source_ms"] // self.interval_ms * self.interval_ms
                     self.gap_buckets.add(last_bucket)
                     affected.add(last_bucket)
                 for bucket, candle in self.candles.items():
@@ -163,7 +172,7 @@ class CandleEngine:
     def _candle(self, bucket):
         quotes = sorted(self.quotes[bucket].values(), key=lambda e: (e["source_ms"], e["fingerprint"]))
         bar = self.bars.get(bucket)
-        elapsed = bucket + INTERVAL_MS <= self.clock_ms
+        elapsed = bucket + self.interval_ms <= self.clock_ms
         if not quotes and not bar:
             return None
         official = bar and ((elapsed and bar["payload"]["finalized"]) or not quotes)
@@ -173,19 +182,19 @@ class CandleEngine:
             values = [e["payload"]["price"] for e in quotes]
             prices = {"open": values[0], "high": max(values), "low": min(values), "close": values[-1]}
         quality = bar["payload"].get("volume_quality") if bar else None
-        candle = {"time": bucket // 1000, "end_ms": bucket + INTERVAL_MS, **prices,
+        candle = {"time": bucket // 1000, "end_ms": bucket + self.interval_ms, **prices,
                 "volume": bar["payload"]["volume"] if bar else None,
-                "volume_source": f"unavailable · {quality}" if quality else "Yahoo 1m reconciliation" if bar else "unavailable",
+                "volume_source": f"unavailable · {quality}" if quality else f"Yahoo {self.interval_seconds // 60}m reconciliation" if bar else "unavailable",
                 "volume_event_id": bar["id"] if bar else None,
                 "volume_asof_ms": bar["received_ms"] if bar else None,
-                "price_source": "Yahoo 1m aggregate" if official else "sampled Yahoo quotes",
+                "price_source": f"Yahoo {self.interval_seconds // 60}m aggregate" if official else "sampled Yahoo quotes",
                 "elapsed": elapsed, "partial": not bool(official and elapsed and bar["payload"]["finalized"]),
                 "capture_midinterval": bool(quotes and self.first_quote_receipt[bucket] > bucket),
                 "gap": bucket in self.gap_buckets, "quote_count": len(quotes),
                 "last_quote_event_id": max((e["id"] for e in quotes), default=None)}
         if quality:
             candle["volume_quality"] = quality
-        if candle["volume"] is None and (observed := observed_counter_volume(quotes)) is not None:
+        if self.interval_seconds == 60 and candle["volume"] is None and (observed := observed_counter_volume(quotes)) is not None:
             candle["volume"] = observed.pop("volume")
             candle["volume_source"] = "Yahoo observed counter change · partial minute"
             candle["volume_partial"] = True

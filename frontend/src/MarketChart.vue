@@ -12,6 +12,7 @@ let fitted = false
 let snapshots = 0
 let incrementalUpdates = 0
 const MAX_CANDLES = 600
+function intervalSeconds() { return Number(overlay.config?.interval_seconds) || 60 }
 const colors = { up: '#53C6A5', down: '#E6818A', neutral: '#9AA7B5' }
 
 function direction(candle) {
@@ -83,7 +84,7 @@ function syncLine(series, prior, values, key, reset) {
   const data = values.map(point => lineData(point, key))
   let previous = null
   for (const point of data) {
-    if (previous && (point.value == null || point.time > previous.time + 60)) previous.color = 'transparent'
+    if (previous && (point.value == null || point.time > previous.time + intervalSeconds())) previous.color = 'transparent'
     if (point.value != null) previous = point
   }
   // LWC joins whitespace across line gaps. A transparent outgoing segment on
@@ -107,7 +108,8 @@ function syncStrategy(reset = false) {
   fastPoints = syncLine(fastSeries, fastPoints, points, 'fast', reset)
   slowPoints = syncLine(slowSeries, slowPoints, points, 'slow', reset)
   const signals = overlay.signals.map(signal => ({ time: Number(signal.time ?? signal.candle_time), id: String(signal.id), position: signal.direction === 'UP' ? 'belowBar' : 'aboveBar', shape: signal.direction === 'UP' ? 'arrowUp' : 'arrowDown', color: signal.direction === 'UP' ? colors.up : colors.down, text: signal.direction, size: 1 }))
-  const fills = overlay.fills.map(fill => ({ time: Math.floor(Number(fill.execution_ms ?? Number(fill.time) * 1000) / 60000) * 60, id: String(fill.id), position: fill.side === 'BUY' ? 'belowBar' : 'aboveBar', shape: 'square', color: '#8FB4FF', text: `${fill.side} FILL`, size: 0.75 }))
+  const interval = intervalSeconds()
+  const fills = overlay.fills.map(fill => ({ time: Math.floor(Number(fill.execution_ms ?? Number(fill.time) * 1000) / (interval * 1000)) * interval, id: String(fill.id), position: fill.side === 'BUY' ? 'belowBar' : 'aboveBar', shape: 'square', color: '#8FB4FF', text: `${fill.side} FILL`, size: 0.75 }))
   const visible = [...signals, ...fills].filter(marker => candleMap.has(marker.time)).sort((a, b) => a.time - b.time || a.id.localeCompare(b.id))
   const nextMarkerKey = JSON.stringify(visible)
   if (reset || markerKey !== nextMarkerKey) { markers.setMarkers(visible); markerKey = nextMarkerKey }
@@ -125,8 +127,8 @@ function fit() { chart?.timeScale().fitContent() }
 function focus(time) {
   if (!chart || !Number.isFinite(time) || !candleMap.size) return
   const times = [...candleMap.keys()]
-  const from = Math.max(Math.min(...times), time - 20 * 60)
-  const to = Math.min(Math.max(...times), time + 12 * 60)
+  const from = Math.max(Math.min(...times), time - 20 * intervalSeconds())
+  const to = Math.min(Math.max(...times), time + 12 * intervalSeconds())
   if (from < to) chart.timeScale().setVisibleRange({ from, to })
 }
 function capture() {

@@ -1,0 +1,92 @@
+{
+  "id": "bt-878e6cb8b37770b2c23c",
+  "symbol": "QQQ",
+  "execution": "next_open",
+  "mode": "HISTORICAL \u00b7 SIMULATED",
+  "config": {
+    "fast": 5,
+    "slow": 20,
+    "starting_cash": "10000",
+    "quantity": 10,
+    "fee": "1",
+    "slippage_bps": "0",
+    "tolerance": "0.0000000001",
+    "interval_seconds": 300
+  },
+  "summary": {
+    "starting_equity": "10000",
+    "ending_equity": "9955.786376953127",
+    "total_pnl": "-44.213623046873",
+    "return_pct": "-0.44213623046873",
+    "orders": 69,
+    "fills": 59,
+    "round_trips": 29,
+    "open_position": 10,
+    "signals": 69,
+    "fees": "59",
+    "eligible_bars": 1681,
+    "warmup_remaining": 0,
+    "finished": true
+  },
+  "account": {
+    "cash": "3357.136474609377",
+    "quantity": 10,
+    "cost_basis": "6746.2001953125",
+    "mark": "659.864990234375",
+    "mark_ms": 1798742400000,
+    "mark_source_ms": 1798742400000,
+    "position_value": "6598.64990234375",
+    "realized_pnl": "103.336669921877",
+    "unrealized_pnl": "-147.55029296875",
+    "equity": "9955.786376953127",
+    "fees": "59",
+    "currency": "USD",
+    "simulated": true,
+    "quantity_unit": "shares"
+  },
+  "range": {
+    "start_ms": null,
+    "end_ms": null,
+    "timezone": "UTC",
+    "first_bar_ms": 1796064000000,
+    "last_bar_ms": 1798742100000
+  },
+  "parameters": {
+    "snapshot": "743f43d3092ab7b6f279536f5688ecffb00ddb04049a02b8214164f3acb02089",
+    "strategy_version": "4.2-v1",
+    "config": {
+      "fast": 5,
+      "slow": 20,
+      "starting_cash": "10000",
+      "quantity": 10,
+      "fee": "1",
+      "slippage_bps": "0",
+      "tolerance": "0.0000000001",
+      "interval_seconds": 300
+    },
+    "fast": 5,
+    "slow": 20,
+    "start_ms": null,
+    "end_ms": null
+  },
+  "dataset": {
+    "id": "yahoo-qqq-5m",
+    "interval": 300,
+    "source": "Yahoo Finance chart HTTP \u00b7 genuine historical seed, not WebSocket capture",
+    "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/QQQ?interval=5m&range=1mo&includePrePost=false",
+    "snapshot_sha256": "743f43d3092ab7b6f279536f5688ecffb00ddb04049a02b8214164f3acb02089",
+    "bar_count": 1681,
+    "start_ms": 1796064000000,
+    "end_ms": 1798742400000,
+    "recorded_http_response_utc": "2026-12-31T18:41:25.474000+00:00",
+    "provenance": "Actual Yahoo five-minute OHLC response, regular-session requested. Final vendor bars are assumed available at interval close for the causal backtest; original revision arrivals are not reconstructed. source_event_id values beginning application-http-seed are application references, not provider observation IDs. All bars retain the actual HTTP response receipt time. The newest aligned vendor bar and appended trade point are excluded. Affected session volumes are unknown after comparison against Yahoo daily totals; raw reported values remain preserved. No historical bars are inserted into the live paper ledger."
+  },
+  "independent_decimal_identities": {
+    "equity_equals_cash_plus_marked_holdings": true,
+    "net_equals_realized_plus_unrealized": true
+  },
+  "bars_with_volume": 773,
+  "inconsistent_sessions": 12,
+  "session_count": 23,
+  "browser_observation": "Actual HISTORICAL Run backtest showed QQQ5min, $9955.79 equity/$3357.14 cash/10shares; LIVE restored $10000/0shares. See backtest.jpg and running.jpg."
+}
